@@ -216,9 +216,8 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 SectionLabel(stringResource(R.string.voice_preview))
                                 VoiceSelect(state, actions)
-                                if (state.packLabel.isNotBlank()) {
-                                    if (state.packReady) Text(stringResource(R.string.voice_pack_available), style = MaterialTheme.typography.bodySmall)
-                                    else TextButton(onClick = actions.downloadPack, enabled = !state.busy) { Text(state.packLabel) }
+                                if (state.packLabel.isNotBlank() && !state.packReady) {
+                                    TextButton(onClick = actions.downloadPack, enabled = !state.busy) { Text(state.packLabel) }
                                 }
                                 OutlinedTextField(value = state.sample, onValueChange = actions.editSample, label = { Text(stringResource(R.string.sample_text)) }, modifier = Modifier.fillMaxWidth().testTag("sample_text_input"), minLines = 3, maxLines = 7, shape = MaterialTheme.shapes.medium)
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

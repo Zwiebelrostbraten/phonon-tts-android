@@ -67,7 +67,6 @@
   <string name="language_defaults">Standard für Sprachen: %1$s</string>
   <string name="default_voice">Standard</string>
     <string name="download_voice_pack">Stimmen für %1$s laden · %2$d Stimmen · %3$.1f MB</string>
-    <string name="voice_pack_available">Stimmen für diese Sprache verfügbar</string>
     <string name="delete_model_label">Modell „%1$s“ löschen</string>
     <string name="delete_model_message">Installation von „%1$s“ von diesem Gerät entfernen? Nur diese Modellinstallation wird gelöscht. Gemeinsame Sprachpakete bleiben erhalten.</string>
     <string name="delete_model_confirm">Löschen</string>

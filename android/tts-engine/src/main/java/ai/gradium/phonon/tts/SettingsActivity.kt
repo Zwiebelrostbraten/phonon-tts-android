@@ -54,7 +54,7 @@ class SettingsActivity : ComponentActivity() {
                 selectModel = { ui = ui.copy(selectedModel = it, token = "") },
                 downloadPack = {
                     ui.voices.getOrNull(ui.selectedVoice)?.first?.let { language ->
-                        InstallService.start(this, R.string.voice_pack_available) { VoicePacks.download(applicationContext, language) }
+                        InstallService.start(this, null) { VoicePacks.download(applicationContext, language) }
                         refresh()
                     }
                 },

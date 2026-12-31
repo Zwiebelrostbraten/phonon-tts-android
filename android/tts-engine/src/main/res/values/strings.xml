@@ -67,7 +67,6 @@
   <string name="language_defaults">Language defaults: %1$s</string>
   <string name="default_voice">Default</string>
     <string name="download_voice_pack">Download voices for %1$s · %2$d voices · %3$.1f MB</string>
-    <string name="voice_pack_available">Language voices available</string>
     <string name="delete_model_label">Delete model “%1$s”</string>
     <string name="delete_model_message">Remove the installation of “%1$s” from this device? Only this model installation is removed. Shared voice packs are retained.</string>
     <string name="delete_model_confirm">Delete</string>

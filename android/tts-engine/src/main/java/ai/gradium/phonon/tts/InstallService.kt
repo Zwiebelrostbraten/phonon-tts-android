@@ -29,7 +29,7 @@ class InstallService : Service() {
             try {
                 task.run()
                 errorDetail = ""
-                message = getString(task.successMessage)
+                message = task.successMessage?.let { getString(it) }.orEmpty()
             }
             catch (e: IncompleteVoices) {
                 // The checkpoint is already committed. Never report a gated model error here.
@@ -71,10 +71,10 @@ class InstallService : Service() {
         @Volatile var errorDetail = ""; private set
         @Volatile var failedCatalogId: String? = null; private set
         @Volatile private var downloader: SecureDownload? = null
-        private data class Operation(val successMessage: Int, val failureMessage: Int, val catalogId: String?, val run: () -> Unit)
+        private data class Operation(val successMessage: Int?, val failureMessage: Int, val catalogId: String?, val run: () -> Unit)
         private var pending: Operation? = null
         @Synchronized fun clearError() { errorDetail = ""; failedCatalogId = null }
-        @Synchronized fun start(context: Context, successMessage: Int = R.string.install_complete, deletingModel: Boolean = false, catalogId: String? = null, task: () -> Unit): Boolean {
+        @Synchronized fun start(context: Context, successMessage: Int? = R.string.install_complete, deletingModel: Boolean = false, catalogId: String? = null, task: () -> Unit): Boolean {
             if (running || Model.installing) return false
             running = true; deleting = deletingModel; cancelled = false; errorDetail = ""; failedCatalogId = null
             message = context.getString(if (deletingModel) R.string.deleting_model else R.string.installing_model)

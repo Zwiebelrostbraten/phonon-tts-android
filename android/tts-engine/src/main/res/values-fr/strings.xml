@@ -67,7 +67,6 @@
   <string name="language_defaults">Langues par défaut : %1$s</string>
   <string name="default_voice">Par défaut</string>
     <string name="download_voice_pack">Télécharger les voix en %1$s · %2$d voix · %3$.1f Mo</string>
-    <string name="voice_pack_available">Voix disponibles pour cette langue</string>
     <string name="delete_model_label">Supprimer le modèle « %1$s »</string>
     <string name="delete_model_message">Supprimer l’installation de « %1$s » de cet appareil ? Seule cette installation sera supprimée. Les packs de voix partagés seront conservés.</string>
     <string name="delete_model_confirm">Supprimer</string>
