@@ -1,5 +1,6 @@
 """Focused ELF alignment verifier regression tests, using synthetic ELF headers."""
 import importlib.util
+import re
 from pathlib import Path
 import struct
 import unittest
@@ -9,7 +10,10 @@ spec.loader.exec_module(verify)
 
 class ElfAlignment(unittest.TestCase):
     def test_sdk_badging_uses_min_sdk_field(self):
-        badging = """package: name='io.github.zwiebelrostbraten.phonontts' versionCode='14' versionName='1.1.0'
+        gradle = (Path(__file__).parent / "tts-engine/build.gradle.kts").read_text(encoding="utf-8")
+        code = re.search(r"versionCode\s*=\s*(\d+)", gradle).group(1)
+        name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle).group(1)
+        badging = f"""package: name='io.github.zwiebelrostbraten.phonontts' versionCode='{code}' versionName='{name}'
 minSdkVersion:'24'
 targetSdkVersion:'36'
 locales: '--_--' 'de' 'es' 'fr' 'pt'
