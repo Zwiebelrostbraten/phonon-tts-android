@@ -1,14 +1,9 @@
-Phonon TTS Community is a community-maintained Android system text-to-speech engine based on Gradium Phonon. Use it with reading and accessibility apps that support Android system TTS. Speech runs locally on your CPU after you download a model.
+Phonon TTS Community reads text aloud in ebook readers, navigation apps and accessibility tools that use Android’s system text-to-speech engine. Speech and language detection run on your device.
 
-• 17 model choices for 15 speech languages
-• Five interface languages, light and dark themes
-• 165 downloadable public voice embeddings
-• Per-language model selection, speech previews and adjustable speed
-• Individual model and voice deletion
-• No model weights or voice embeddings bundled in the APK
+Choose from 165 voices in 15 languages. Download a model and its matching voices together or import a local model. Preview voices, adjust speech rate and pitch, and set pronunciation rules for each language. If an app supplies neither a voice nor a language, Phonon can detect the language offline.
 
-Optional non-free assets: the six 40M checkpoints are licensed CC-BY-NC-4.0, for noncommercial use, and require Hugging Face approval and a read token. The English phonon-31m-en checkpoint and public voices are Apache-2.0 and do not require an account. Downloaded models have separate licenses from the app code (MIT OR Apache-2.0). Review the model terms before downloading.
+English 31M and the public voices use Apache-2.0 and need no account. The 40M models require Hugging Face approval and a read token. Their CC BY-NC 4.0 license permits noncommercial use with attribution. The APK includes no speech models or voice embeddings.
 
-The app downloads models only on request and stores your token using Android Keystore encryption. Speech text and generated audio stay on your device. Opening settings checks GitHub for updates unless installed via a recognized F-Droid client. Speech synthesis and language detection work offline.
+Opening settings checks GitHub for updates unless the app recognizes an F-Droid installer. No speech text or audio is sent to GitHub.
 
-Requires Android 7 or later and ARM64 with dotprod/FP16 support, or x86_64. This independent community fork has a distinct name, icon and application ID; it is not an official Gradium application. It does not migrate data from older installations.
+Requires Android 7 or later and ARM64 with dot product and FP16 support, or x86_64. This is an independent community app based on Gradium Phonon.
