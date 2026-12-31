@@ -67,12 +67,19 @@ class PhononService : TextToSpeechService() {
 
     override fun onSynthesizeText(request: SynthesisRequest, callback: SynthesisCallback) {
         stopped = false
-        val choice = parse(request.voiceName) ?: Model.code(request.language)?.let { lang ->
+        val text = request.charSequenceText?.toString().orEmpty()
+        val choice = parse(request.voiceName) ?: (Model.code(request.language) ?: run {
+            val primary = request.language?.trim()?.lowercase(Locale.ROOT)?.replace('_', '-')?.substringBefore('-')
+            if (request.language.isNullOrBlank() || primary == "und" || primary == "unk" || primary == "zxx") {
+                LanguageFallback.resolve(primary, Model.languages(this), Model.systemLanguage(this)) {
+                    OfflineLanguage.detect(Ssml.strip(text.take(4096)))
+                }
+            } else null
+        })?.let { lang ->
             Model.route(this,lang)?.let { entry -> Choice(entry,lang,BundledVoices.selectedMetadata(this,entry,lang)) }
         } ?: run { fail(callback,TextToSpeech.ERROR_INVALID_REQUEST); return }
         val lang = choice.lang
         val speaker = choice.speaker
-        val text = request.charSequenceText?.toString().orEmpty()
         if (callback.start(SAMPLE_RATE, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) return
         if (text.isBlank()) {
             callback.done()
