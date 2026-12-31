@@ -52,6 +52,23 @@ object DownloadPolicy {
     fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
 }
 
+/** Reconnect only the interrupted file, never retry access or integrity failures. */
+internal fun retryTransfer(checkCancelled: () -> Unit, pause: (Long) -> Unit, transfer: () -> Unit) {
+    var retries = 0
+    while (true) {
+        checkCancelled()
+        try {
+            transfer()
+            return
+        } catch (e: java.io.IOException) {
+            checkCancelled()
+            if (retries >= 2 || (e !is java.net.SocketException && e !is java.net.SocketTimeoutException)) throw e
+            pause(500L shl retries)
+            retries++
+        }
+    }
+}
+
 class SecureDownload(private val cancelled: () -> Boolean, private val progress: (Long, Long) -> Unit) {
     @Volatile private var active: HttpsURLConnection? = null
     fun cancel() { active?.disconnect() }
@@ -69,8 +86,7 @@ class SecureDownload(private val cancelled: () -> Boolean, private val progress:
         require(total <= 80_000_000) { "Model exceeds size limit" }
         require(into.usableSpace > total + 32L * 1024 * 1024) { "Not enough storage" }
         var completed = 0L
-        for (file in files) {
-            checkCancelled()
+        for (file in files) retryTransfer(::checkCancelled, { Thread.sleep(it) }) {
             var url = "https://huggingface.co/${repo}/resolve/${revision}/${file.name}"
             var connection: HttpsURLConnection? = null
             try {
