@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -79,6 +80,8 @@ private val SageDark = darkColorScheme(
     onSurface = Color(0xFFDFE7DD), onSurfaceVariant = Color(0xFFBFC9BF), outline = Color(0xFF89948A)
 )
 
+private enum class ModelSheet { Closed, Source, Catalog, Defaults }
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
@@ -92,7 +95,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     } else if (dark) SageDark else SageLight
     MaterialTheme(colorScheme = colors, typography = Typography(), shapes = Shapes()) {
         var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
-        var modelsOpen by rememberSaveable { mutableStateOf(false) }
+        var modelSheet by rememberSaveable { mutableStateOf(ModelSheet.Closed) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
         var tokenEditorOpen by rememberSaveable { mutableStateOf(false) }
         Scaffold(
@@ -104,8 +107,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = horizontalPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SectionLabel(stringResource(R.string.models_section))
-                            FilledTonalButton(onClick = { searchQuery = ""; tokenEditorOpen = false; modelsOpen = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("choose_download_button")) { Text(stringResource(R.string.choose_download)) }
+                            SectionLabel(stringResource(R.string.installed_model))
                             if (state.busy || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (state.operation.isNotBlank()) Text(state.operation, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (state.operationError.isNotBlank()) {
@@ -138,21 +140,6 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                 }
                             }
                             if (state.busy && !state.deleting) OutlinedButton(onClick = actions.cancelInstall, modifier = Modifier.testTag("cancel_install_button")) { Text(stringResource(R.string.cancel)) }
-                            OutlinedButton(onClick = actions.importModel, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("import_model_button")) { Text(stringResource(R.string.local_import)) }
-                            Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            HorizontalDivider()
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(stringResource(R.string.automatic_selection), style = MaterialTheme.typography.titleSmall)
-                                    Text(stringResource(R.string.automatic_selection_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Switch(checked = state.automatic, onCheckedChange = actions.setAutomatic, enabled = !state.busy, modifier = Modifier.testTag("automatic_selection_switch"))
-                            }
-                            if (!state.automatic) state.languages.forEach { language ->
-                                LanguageDefaultSelect(language, state.installed.filter { language.code in it.languages }, actions, !state.busy)
-                            }
-                            SectionLabel(stringResource(R.string.installed_model))
-                            if (state.installed.isNotEmpty()) Text(stringResource(R.string.preview_selection_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Surface(shape = MaterialTheme.shapes.medium, color = if (state.error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer) {
                                     val ink = if (state.error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
@@ -168,7 +155,27 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                         }
                                     }
                                 }
-                                Text(state.status, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineSmall, color = if (state.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                Text(state.status, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge, color = if (state.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+                                if (state.installed.isNotEmpty()) {
+                                    Row {
+                                        IconButton(onClick = { modelSheet = ModelSheet.Defaults }, enabled = !state.busy,
+                                            modifier = Modifier.testTag("model_settings_button")) {
+                                            Icon(painterResource(R.drawable.ic_model_settings), stringResource(R.string.model_defaults))
+                                        }
+                                        FilledTonalIconButton(onClick = { modelSheet = ModelSheet.Source }, enabled = !state.busy,
+                                            modifier = Modifier.testTag("add_model_button")) {
+                                            Icon(painterResource(R.drawable.ic_add_model), stringResource(R.string.add_model))
+                                        }
+                                    }
+                                }
+                            }
+                            if (state.installed.isEmpty() && !state.busy) {
+                                Button(onClick = { modelSheet = ModelSheet.Source },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("empty_add_model_button")) {
+                                    Icon(painterResource(R.drawable.ic_add_model), null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.add_model))
+                                }
                             }
                             Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 state.installed.forEach { entry ->
@@ -235,7 +242,44 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 }
             }
         }
-        if (modelsOpen) {
+        if (modelSheet == ModelSheet.Source) {
+            ModalBottomSheet(onDismissRequest = { modelSheet = ModelSheet.Closed }) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.add_model), style = MaterialTheme.typography.headlineSmall)
+                    FilledTonalButton(onClick = {
+                        searchQuery = ""
+                        tokenEditorOpen = false
+                        modelSheet = ModelSheet.Catalog
+                    }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("choose_download_button")) {
+                        Text(stringResource(R.string.choose_download))
+                    }
+                    OutlinedButton(onClick = {
+                        modelSheet = ModelSheet.Closed
+                        actions.importModel()
+                    }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("import_model_button")) {
+                        Text(stringResource(R.string.local_import))
+                    }
+                }
+            }
+        }
+        if (modelSheet == ModelSheet.Defaults) {
+            ModalBottomSheet(onDismissRequest = { modelSheet = ModelSheet.Closed }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(stringResource(R.string.model_defaults), style = MaterialTheme.typography.headlineSmall)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.automatic_selection), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.automatic_selection_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = state.automatic, onCheckedChange = actions.setAutomatic, enabled = !state.busy, modifier = Modifier.testTag("automatic_selection_switch"))
+                    }
+                    if (!state.automatic) state.languages.forEach { language ->
+                        LanguageDefaultSelect(language, state.installed.filter { language.code in it.languages }, actions, !state.busy)
+                    }
+                }
+            }
+        }
+        if (modelSheet == ModelSheet.Catalog) {
             val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
             val catalogLabels = ModelCatalog.all.map { stringResource(it.label) }
             val filtered = remember(searchQuery, catalogLabels, displayLocale) {
@@ -246,7 +290,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
             val selectedModel = ModelCatalog.all[state.selectedModel.coerceIn(0, ModelCatalog.all.lastIndex)]
             val selectedLabel = catalogLabels[state.selectedModel.coerceIn(0, catalogLabels.lastIndex)]
             ModalBottomSheet(
-                onDismissRequest = { modelsOpen = false; searchQuery = "" },
+                onDismissRequest = { modelSheet = ModelSheet.Closed; searchQuery = "" },
                 sheetState = sheetState,
             ) {
                 Column(
@@ -406,7 +450,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                             Text(stringResource(R.string.free_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Button(
-                            onClick = { modelsOpen = false; searchQuery = ""; actions.download() },
+                            onClick = { modelSheet = ModelSheet.Closed; searchQuery = ""; actions.download() },
                             enabled = !state.busy && canDownloadSelection(state.selectedModel, filtered.map { it.first }) && (!selectedModel.gated || state.token.isBlank()),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("download_model_button"),
                         ) {

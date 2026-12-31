@@ -64,7 +64,13 @@ row = ui[ui.index('private fun ModelChoiceRow'):]
 assert 'verticalAlignment = Alignment.CenterVertically' in row
 assert 'Alignment.Top' not in row and 'onClick = null' in row
 assert ui.count('.selectableGroup()') == 2
-assert ui.index('choose_download_button') < ui.index('operation_error_banner') < ui.index('state.installed.forEach')
+home, sheets = ui.split('if (modelSheet == ModelSheet.Source)', 1)
+assert home.index('add_model_button') < home.index('state.installed.forEach')
+assert 'empty_add_model_button' in home and 'model_settings_button' in home
+for tag in ('choose_download_button', 'import_model_button', 'automatic_selection_switch'):
+    assert tag not in home and tag in sheets, tag
+assert 'R.string.import_help' not in home
+assert 'modelSheet = ModelSheet.Catalog' in sheets and 'actions.importModel()' in sheets
 assert ui.index('open_failed_model_button') < ui.index('state.installed.forEach')
 assert 'automatic_selection_switch' in ui and 'language_default_' in ui
 assert 'model_search_input' in ui and 'Routing.matchLanguage' in ui

@@ -104,4 +104,6 @@
     <string name="effective_default">Current effective default</string>
     <string name="open_failed_model">Open model on Hugging Face</string>
     <string name="gated_access_error">Access denied (HTTP 401/403). Accept the model terms and save a valid read token.</string>
+    <string name="add_model">Add model</string>
+    <string name="model_defaults">Model defaults</string>
 </resources>
