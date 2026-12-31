@@ -1,5 +1,6 @@
 package ai.gradium.phonon.tts
 
+import android.content.Context
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -283,6 +285,37 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
             ModalBottomSheet(onDismissRequest = { modelSheet = ModelSheet.Closed }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
                 Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(R.string.model_defaults), style = MaterialTheme.typography.headlineSmall)
+                    val prefs = remember(context) { context.getSharedPreferences("speech", Context.MODE_PRIVATE) }
+                    var detectionEnabled by remember(prefs) {
+                        mutableStateOf(prefs.getBoolean(LanguageFallback.DETECTION_KEY, true))
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = detectionEnabled,
+                                enabled = !state.busy,
+                                role = Role.Switch,
+                                onValueChange = { enabled ->
+                                    detectionEnabled = enabled
+                                    prefs.edit().putBoolean(LanguageFallback.DETECTION_KEY, enabled).apply()
+                                }
+                            )
+                            .testTag("auto_detect_switch"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.auto_detect), style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.auto_detect_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = detectionEnabled,
+                            onCheckedChange = null,
+                            enabled = !state.busy,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
+                    }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.automatic_selection), style = MaterialTheme.typography.titleSmall)

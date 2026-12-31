@@ -114,4 +114,6 @@
     <string name="update_open">Zum Release</string>
     <string name="update_skip">Version überspringen</string>
     <string name="update_later">Später</string>
+    <string name="auto_detect">Automatische Spracherkennung</string>
+    <string name="auto_detect_help">Erkennt die Sprache offline, wenn eine App weder Stimme noch Sprache vorgibt.</string>
 </resources>

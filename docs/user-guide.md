@@ -71,6 +71,8 @@ The engine expands common metric and electrical measurements, speeds, temperatur
 
 ## Language detection and SSML
 
+**Automatic language detection** is on by default. Open the gear next to **Ready to speak** to turn it off independently of automatic model selection. With detection off, unspecified requests use an installed system language or the first available language.
+
 If Android supplies neither a voice nor a language (including `und`, `unk` and `zxx`), the engine estimates the language on device and uses the installed model assigned to it. It respects manual defaults. Short or ambiguous text and missing models fall back to an installed system language or the first available language. Android may supply a default language even when the calling app does not set one. Explicit language and voice choices take priority.
 
 Under **Pronunciation**, enable **Ignore SSML tags** if a navigation app reads markup aloud. This switch applies to every language and is off by default. It removes markup; it does not implement timed pauses or SSML prosody. Based on [cadecomposer’s contribution](https://github.com/Zwiebelrostbraten/phonon-tts-android/pull/1).

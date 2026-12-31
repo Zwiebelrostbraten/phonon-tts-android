@@ -1,5 +1,6 @@
 package ai.gradium.phonon.tts
 
+import android.content.Context
 import android.media.AudioFormat
 import android.speech.tts.SynthesisCallback
 import android.speech.tts.SynthesisRequest
@@ -71,7 +72,9 @@ class PhononService : TextToSpeechService() {
         val choice = parse(request.voiceName) ?: (Model.code(request.language) ?: run {
             val primary = request.language?.trim()?.lowercase(Locale.ROOT)?.replace('_', '-')?.substringBefore('-')
             if (request.language.isNullOrBlank() || primary == "und" || primary == "unk" || primary == "zxx") {
-                LanguageFallback.resolve(primary, Model.languages(this), Model.systemLanguage(this)) {
+                val detectionEnabled = getSharedPreferences("speech", Context.MODE_PRIVATE)
+                    .getBoolean(LanguageFallback.DETECTION_KEY, true)
+                LanguageFallback.resolve(primary, Model.languages(this), Model.systemLanguage(this), detectionEnabled) {
                     OfflineLanguage.detect(Ssml.strip(text.take(4096)))
                 }
             } else null

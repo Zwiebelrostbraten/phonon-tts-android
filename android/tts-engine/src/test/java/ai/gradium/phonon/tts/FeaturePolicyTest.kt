@@ -81,6 +81,27 @@ class FeaturePolicyTest {
     }
 
     @Test
+    fun languageFallbackResolve_skipsDetectorWhenDisabledAndDefaultsOn() {
+        val installed = listOf("en", "de")
+
+        var detectorCalledWhenDisabled = false
+        val resolvedDisabled = LanguageFallback.resolve("und", installed, "en", detectionEnabled = false) {
+            detectorCalledWhenDisabled = true
+            "de"
+        }
+        assertEquals("en", resolvedDisabled)
+        assertFalse(detectorCalledWhenDisabled)
+
+        var detectorCalledByDefault = false
+        val resolvedDefault = LanguageFallback.resolve("und", installed, "en") {
+            detectorCalledByDefault = true
+            "de"
+        }
+        assertEquals("de", resolvedDefault)
+        assertTrue(detectorCalledByDefault)
+    }
+
+    @Test
     fun offlineLanguageDetect_identifiesSupportedSentencesAndRejectsAmbiguousDigits() {
         val samples = listOf(
             "en" to "I am going to the library this afternoon because I need to finish my book.",

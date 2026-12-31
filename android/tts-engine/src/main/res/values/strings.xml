@@ -114,4 +114,6 @@
     <string name="update_open">View release</string>
     <string name="update_skip">Skip version</string>
     <string name="update_later">Later</string>
+    <string name="auto_detect">Automatic language detection</string>
+    <string name="auto_detect_help">Detect the language offline when an app specifies neither a voice nor a language.</string>
 </resources>

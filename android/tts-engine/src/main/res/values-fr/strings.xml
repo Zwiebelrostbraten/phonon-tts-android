@@ -114,4 +114,6 @@
     <string name="update_open">Voir la version</string>
     <string name="update_skip">Ignorer cette version</string>
     <string name="update_later">Plus tard</string>
+    <string name="auto_detect">Détection automatique de la langue</string>
+    <string name="auto_detect_help">Détecte la langue hors ligne si l’application ne précise ni voix ni langue.</string>
 </resources>

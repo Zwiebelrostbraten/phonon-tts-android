@@ -5,12 +5,14 @@ import java.util.Locale
 
 internal object LanguageFallback {
 
+    const val DETECTION_KEY = "auto_detect"
     private val UNSPECIFIED_TAGS = setOf("und", "zxx", "unk")
 
     fun resolve(
         language: String?,
         installed: List<String>,
         system: String?,
+        detectionEnabled: Boolean = true,
         detect: () -> String?
     ): String? {
         val trimmed = language?.trim()
@@ -20,7 +22,9 @@ internal object LanguageFallback {
         }
         if (installed.isEmpty()) return null
 
-        findInstalled(detect(), installed)?.let { return it }
+        if (detectionEnabled) {
+            findInstalled(detect(), installed)?.let { return it }
+        }
         findInstalled(system, installed)?.let { return it }
         return installed.firstOrNull()
     }

@@ -114,4 +114,6 @@
     <string name="update_open">Ver versão</string>
     <string name="update_skip">Pular versão</string>
     <string name="update_later">Mais tarde</string>
+    <string name="auto_detect">Detecção automática de idioma</string>
+    <string name="auto_detect_help">Detecta o idioma offline quando o aplicativo não informa a voz nem o idioma.</string>
 </resources>
