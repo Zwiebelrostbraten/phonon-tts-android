@@ -1,0 +1,23 @@
+<resources>
+    <string name="pronunciation_title">Pronunciation</string>
+    <string name="pronunciation_language">Speech language</string>
+    <string name="pronunciation_rule_number">Rule %1$d</string>
+    <string name="pronunciation_enabled_rule">Enable rule %1$d</string>
+    <string name="pronunciation_enabled">Enabled</string>
+    <string name="pronunciation_disabled">Disabled</string>
+    <string name="pronunciation_edit">Edit</string>
+    <string name="pronunciation_delete">Delete</string>
+    <string name="pronunciation_up">Move up</string>
+    <string name="pronunciation_down">Move down</string>
+    <string name="pronunciation_add">Add rule</string>
+    <string name="pronunciation_pattern">Regular expression</string>
+    <string name="pronunciation_replacement">Replacement</string>
+    <string name="pronunciation_help">Use $1, $2, etc. for capture groups; backslash escapes the next character. Empty matches are not allowed.</string>
+    <string name="pronunciation_invalid">Invalid expression or capture reference, or expression can match empty text.</string>
+    <string name="pronunciation_example">Example text</string>
+    <string name="pronunciation_preview">Preview: %1$s</string>
+    <string name="pronunciation_save">Save</string>
+    <string name="pronunciation_cancel">Cancel</string>
+    <string name="pronunciation_close">Close</string>
+    <string name="pronunciation_save_error">Could not save rules.</string>
+</resources>

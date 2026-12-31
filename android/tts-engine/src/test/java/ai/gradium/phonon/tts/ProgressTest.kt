@@ -6,6 +6,19 @@ import java.io.File
 import java.util.Locale
 
 class ProgressTest {
+    @Test fun rewriteKeepsOriginalPositionsAndCanMuteOneSentence() {
+        val input = "Skip.\n😀 AI!"
+        val spoken = mutableListOf<String>()
+        val spans = mutableListOf<String>()
+        val speech = SentenceSpeech(100, 256, { false }, { text, pcm ->
+            spoken.add(text); pcm(floatArrayOf(.2f))
+        }, { _, _ -> true }, { _, start, end -> spans.add(input.substring(start, end)) },
+            prepare = { it.replace("Skip.", "").replace("AI", "artificial intelligence") })
+        assertEquals(SentenceSpeech.Result.COMPLETE, speech.speak(input, Locale.ENGLISH))
+        assertEquals(listOf("😀 AI!"), spans)
+        assertEquals(listOf("😀 artificial intelligence!"), spoken)
+    }
+
     @Test fun serviceSuppliesPlaybackRangeMarkers() {
         val source = File("src/main/java/ai/gradium/phonon/tts/PhononService.kt").readText()
         assertTrue("Service never supplies playback range markers", source.contains("callback.rangeStart("))

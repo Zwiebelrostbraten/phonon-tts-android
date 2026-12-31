@@ -78,7 +78,7 @@ class SettingsActivity : ComponentActivity() {
                 confirmReplacement = { replacement.accept(busy()); ui = ui.copy(confirmReplacement = false); refresh() },
                 dismissReplacement = { replacement.cancel(); ui = ui.copy(confirmReplacement = false) },
                 dismissOperationError = { localError = null; InstallService.clearError(); refresh() },
-                licenses = { ui = ui.copy(licenseText = listOf("LICENSE-MIT", "LICENSE-APACHE", "Sonic-LICENSE.txt", "NOTICE.txt", "Voices-NOTICE.txt").joinToString("\n\n") { name -> name + "\n" + assets.open("licenses/$name").bufferedReader().use { it.readText() } }) },
+                licenses = { ui = ui.copy(licenseText = listOf("LICENSE-MIT", "LICENSE-APACHE", "Sonic-LICENSE.txt", "RE2J-LICENSE.txt", "NOTICE.txt", "Voices-NOTICE.txt").joinToString("\n\n") { name -> name + "\n" + assets.open("licenses/$name").bufferedReader().use { it.readText() } }) },
                 dismissLicenses = { ui = ui.copy(licenseText = null) },
                 setAutomatic = { Model.setAutomatic(this, it); refresh() },
                 setDefault = { language, id -> Model.setDefault(this, language, id); refresh() },

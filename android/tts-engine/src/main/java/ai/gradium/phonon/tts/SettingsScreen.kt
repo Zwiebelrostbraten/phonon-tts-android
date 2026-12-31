@@ -80,7 +80,7 @@ private val SageDark = darkColorScheme(
     onSurface = Color(0xFFDFE7DD), onSurfaceVariant = Color(0xFFBFC9BF), outline = Color(0xFF89948A)
 )
 
-private enum class ModelSheet { Closed, Source, Catalog, Defaults }
+private enum class ModelSheet { Closed, Source, Catalog, Defaults, Pronunciation }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -243,12 +243,20 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                     }
                     HorizontalDivider()
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { modelSheet = ModelSheet.Pronunciation }, modifier = Modifier.heightIn(min = 48.dp).testTag("edit_pronunciation")) {
+                            Text(stringResource(R.string.pronunciation_title))
+                        }
                         TextButton(onClick = actions.systemSettings, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.system_settings)) }
                         TextButton(onClick = actions.licenses, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.licenses)) }
                         Text(stringResource(R.string.about_fork), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Spacer(Modifier.height(8.dp))
                 }
+            }
+        }
+        if (modelSheet == ModelSheet.Pronunciation) {
+            PronunciationSheet(state.voices.getOrNull(state.selectedVoice)?.first ?: recommendedLanguage ?: "en") {
+                modelSheet = ModelSheet.Closed
             }
         }
         if (modelSheet == ModelSheet.Source) {

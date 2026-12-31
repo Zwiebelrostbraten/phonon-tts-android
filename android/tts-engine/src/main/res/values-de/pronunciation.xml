@@ -1,0 +1,23 @@
+<resources>
+    <string name="pronunciation_title">Aussprache</string>
+    <string name="pronunciation_language">Sprache</string>
+    <string name="pronunciation_rule_number">Regel %1$d</string>
+    <string name="pronunciation_enabled_rule">Regel %1$d aktivieren</string>
+    <string name="pronunciation_enabled">Aktiviert</string>
+    <string name="pronunciation_disabled">Deaktiviert</string>
+    <string name="pronunciation_edit">Bearbeiten</string>
+    <string name="pronunciation_delete">Löschen</string>
+    <string name="pronunciation_up">Nach oben</string>
+    <string name="pronunciation_down">Nach unten</string>
+    <string name="pronunciation_add">Regel hinzufügen</string>
+    <string name="pronunciation_pattern">Regulärer Ausdruck</string>
+    <string name="pronunciation_replacement">Ersetzung</string>
+    <string name="pronunciation_help">Mit $1, $2 usw. Gruppen einsetzen; ein umgekehrter Schrägstrich maskiert das nächste Zeichen. Leere Treffer sind nicht erlaubt.</string>
+    <string name="pronunciation_invalid">Ungültiger Ausdruck oder Gruppenverweis, oder der Ausdruck kann leeren Text finden.</string>
+    <string name="pronunciation_example">Beispieltext</string>
+    <string name="pronunciation_preview">Vorschau: %1$s</string>
+    <string name="pronunciation_save">Speichern</string>
+    <string name="pronunciation_cancel">Abbrechen</string>
+    <string name="pronunciation_close">Schließen</string>
+    <string name="pronunciation_save_error">Regeln konnten nicht gespeichert werden.</string>
+</resources>

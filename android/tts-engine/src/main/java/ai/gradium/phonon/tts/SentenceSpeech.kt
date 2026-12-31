@@ -43,12 +43,16 @@ class SentenceSpeech(
     private val send: (ByteArray, Int) -> Boolean,
     private val range: (Int, Int, Int) -> Unit,
     private val pitch: Int = 100,
+    private val prepare: (String) -> String = { it },
 ) {
     enum class Result { COMPLETE, STOPPED, OUTPUT_ERROR }
 
     fun speak(text: String, locale: Locale): Result {
         var frames = 0L
         for (span in SentenceSpans.split(text, locale)) {
+            if (stopped()) return Result.STOPPED
+            val spoken = prepare(text.substring(span.from, span.until))
+            if (spoken.isBlank()) continue
             if (stopped()) return Result.STOPPED
             var marked = false
             val audio = SpeechAudio(rate, pitch, maxBytes) { bytes, n ->
@@ -65,7 +69,7 @@ class SentenceSpeech(
             }
             if (!audio.accepting) return Result.OUTPUT_ERROR
             try {
-                synthesize(text.substring(span.from, span.until)) { pcm ->
+                synthesize(spoken) { pcm ->
                     !stopped() && audio.accepting && audio.write(pcm)
                 }
             } catch (e: Exception) {

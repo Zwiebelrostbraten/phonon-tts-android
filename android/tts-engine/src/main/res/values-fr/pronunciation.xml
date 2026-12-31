@@ -1,0 +1,23 @@
+<resources>
+    <string name="pronunciation_title">Prononciation</string>
+    <string name="pronunciation_language">Langue parlée</string>
+    <string name="pronunciation_rule_number">Règle %1$d</string>
+    <string name="pronunciation_enabled_rule">Activer la règle %1$d</string>
+    <string name="pronunciation_enabled">Activée</string>
+    <string name="pronunciation_disabled">Désactivée</string>
+    <string name="pronunciation_edit">Modifier</string>
+    <string name="pronunciation_delete">Supprimer</string>
+    <string name="pronunciation_up">Monter</string>
+    <string name="pronunciation_down">Descendre</string>
+    <string name="pronunciation_add">Ajouter une règle</string>
+    <string name="pronunciation_pattern">Expression régulière</string>
+    <string name="pronunciation_replacement">Remplacement</string>
+    <string name="pronunciation_help">Utilisez $1, $2, etc. pour les groupes ; une barre oblique inverse échappe le caractère suivant. Les correspondances vides sont interdites.</string>
+    <string name="pronunciation_invalid">Expression ou référence de groupe invalide, ou expression pouvant correspondre à un texte vide.</string>
+    <string name="pronunciation_example">Texte exemple</string>
+    <string name="pronunciation_preview">Aperçu : %1$s</string>
+    <string name="pronunciation_save">Enregistrer</string>
+    <string name="pronunciation_cancel">Annuler</string>
+    <string name="pronunciation_close">Fermer</string>
+    <string name="pronunciation_save_error">Impossible d’enregistrer les règles.</string>
+</resources>
