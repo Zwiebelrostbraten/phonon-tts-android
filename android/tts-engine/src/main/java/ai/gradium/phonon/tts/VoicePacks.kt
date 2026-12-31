@@ -5,7 +5,7 @@ import java.io.File
 
 internal object VoicePacks {
     const val REPO = "gradium/phonon-voices"
-    const val REVISION = "0ee17205f254b5abc43b266c8a0f215565c352f7"
+    const val REVISION = "6eb682034a8b7ddf8b0cc14664975b93f1bcb403"
     @Volatile var generation = 0; private set
     private val lock = Any()
     private fun store(context: Context) = VoicePackStore(File(context.filesDir, "voice-packs"))

@@ -47,7 +47,7 @@ Permission to install from a browser or file manager differs from a harmful-app 
 
 For each gated model, request access and personally accept its terms on the linked Hugging Face page, then wait for approval. Create a Hugging Face **read** token and explicitly save it in the app. Approval for one checkpoint does not grant access to the others. The 40M models are restricted to noncommercial use with attribution; code licensing does not override model terms.
 
-Models include a default voice and download approximately 65 MB (31M) or 75 MB (40M). No model weights are in the APK. Tap **+** beside the model status (or **Add model** on first use), then pick **Download a model** or **Import from device**. The gear next to **+** opens model defaults. Search by model ID or language (including its native name). If a gated download is denied, use the button in the error to open that specific model’s terms. Accepting them is always your choice.
+Models include a default voice and download approximately 65 MB (31M) or 75 MB (40M). No model weights are in the APK. Tap **+** beside the model status (or **Add model** on first use), then pick **Download a model** or **Import from device**. The gear next to **+** opens model defaults. Installed models follow catalog order, followed by local models not recognized in the catalog. Search by model ID or language (including its native name). If a gated download is denied, use the button in the error to open that specific model’s terms. Accepting them is always your choice.
 
 **Automatic model selection** uses installed models only. A single-language checkpoint takes priority over a multilingual one. For English, the order is 40M English → 31M English → multilingual. [Gradium’s English comparison](https://huggingface.co/gradium/phonon-40m-en#benchmarks) favors 40M in blind listening (2117 vs 2098 Elo), but 31M has fewer errors on the hard set (1.5% vs 2.3%). For structured text, consider choosing 31M manually.
 
@@ -57,7 +57,7 @@ Delete an installed model with its delete icon and confirm the named entry. Othe
 
 ## Voices
 
-Optional [public Gradium voices](https://huggingface.co/gradium/phonon-voices) are Apache-2.0 and require no token: **37 English, 13 German, 15 French, 25 Spanish and 12 Portuguese — 102 total**.
+Optional [public Gradium voices](https://huggingface.co/gradium/phonon-voices) are Apache-2.0 and require no token: **165 total**. English has 42, Spanish 25, French 15, German 13 and Portuguese 12. Arabic, Dutch, Hindi, Italian, Japanese, Korean, Polish and Swedish have six each; Finnish and Norwegian have five each. If you already have the older English pack, download the updated pack to add the five new voices.
 
 Use the download action beside the selected voice to fetch that language’s pack once. Packs are shared across matching models; activation may also keep checkpoint-local copies. The APK contains names, hashes and attribution only, **no voice embeddings**, including German. The default voice arrives with the model. Existing German voice files and preferences are preserved by updates.
 

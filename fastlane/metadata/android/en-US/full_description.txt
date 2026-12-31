@@ -1,8 +1,8 @@
 Phonon TTS Community is a community-maintained Android system text-to-speech engine based on Gradium Phonon. Use it with reading and accessibility apps that support Android system TTS. Speech runs locally on your CPU after you download a model.
 
-• Seven model choices for English, German, French, Spanish and Portuguese
+• 17 model choices for 15 speech languages
 • Five interface languages, light and dark themes
-• 102 downloadable public voice embeddings
+• 165 downloadable public voice embeddings
 • Per-language model selection, speech previews and adjustable speed
 • Individual model and voice deletion
 • No model weights or voice embeddings bundled in the APK

@@ -13,9 +13,14 @@ class VoiceCatalogPolicyTest {
                 Regex("\"bytes\": (\\d+)").find(match.value)!!.groupValues[1].toLong(), value("sha256"))
         }.toList()
     }
+    @Test fun packStorageCoversAllSupportedLanguagesOnly() {
+        val store = VoicePackStore(File("packs"))
+        Model.SUPPORTED.forEach { assertEquals(File("packs", it), store.target(it)) }
+        assertThrows(IllegalArgumentException::class.java) { store.target("../en") }
+    }
     @Test fun exactLanguageCountsAndCheckpointEligibility() {
-        val expected = mapOf("en" to 37, "es" to 25, "de" to 13, "fr" to 15, "pt" to 12)
-        assertEquals(102, catalog.size)
+        val expected = mapOf("en" to 42, "es" to 25, "de" to 13, "fr" to 15, "pt" to 12, "it" to 6, "ar" to 6, "hi" to 6, "sv" to 6, "ko" to 6, "pl" to 6, "nl" to 6, "fi" to 5, "no" to 5, "ja" to 6)
+        assertEquals(165, catalog.size)
         assertEquals(expected, catalog.groupingBy { it.language }.eachCount())
         for ((language, count) in expected) {
             assertEquals(count, VoiceCatalogPolicy.forLanguages(catalog, listOf(language)).size)
@@ -23,8 +28,8 @@ class VoiceCatalogPolicyTest {
             assertEquals(count, filtered.size)
             assertTrue(filtered.all { stem -> catalog.single { it.stem == stem }.language == language })
         }
-        assertEquals(102, VoiceCatalogPolicy.forLanguages(catalog, expected.keys.toList()).size)
-        assertEquals(0, VoiceCatalogPolicy.forLanguages(catalog, listOf("ja")).size)
+        assertEquals(165, VoiceCatalogPolicy.forLanguages(catalog, expected.keys.toList()).size)
+        assertEquals(0, VoiceCatalogPolicy.forLanguages(catalog, listOf("zz")).size)
     }
     @Test fun frenchOnlyImportDoesNotAdvertiseKnownGermanCanonicalFile() {
         val german = catalog.first { it.language == "de" }
@@ -46,11 +51,11 @@ class VoiceCatalogPolicyTest {
         org.junit.Assume.assumeTrue(System.getenv("PHONON_LIVE_VOICES") == "1")
         val root = File(System.getenv("TMPDIR"), "phonon-live-packs").apply { mkdirs() }
         val store = VoicePackStore(root)
-        for (language in listOf("en", "de", "fr", "es", "pt")) {
+        for (language in Model.SUPPORTED) {
             val entries = catalog.filter { it.language == language }
             store.install(language, entries, { false }) { into ->
                 SecureDownload({ false }) { _, _ -> }.downloadFiles(
-                    "gradium/phonon-voices", "0ee17205f254b5abc43b266c8a0f215565c352f7",
+                    "gradium/phonon-voices", "6eb682034a8b7ddf8b0cc14664975b93f1bcb403",
                     entries.map { ModelFile(it.asset, it.bytes, it.sha256) }, null, into)
             }
             assertTrue(store.ready(language, entries))

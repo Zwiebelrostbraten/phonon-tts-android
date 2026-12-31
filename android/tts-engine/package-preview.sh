@@ -27,9 +27,9 @@ with zipfile.ZipFile(apk) as archive:
     manifest_bytes = archive.read('assets/voices-manifest.json')
     manifest = json.loads(manifest_bytes)
     assert manifest_bytes == (app / 'src/main/assets/voices-manifest.json').read_bytes()
-    assert len(manifest['voices']) == 102
-    assert manifest['revision'] == '0ee17205f254b5abc43b266c8a0f215565c352f7'
-    assert sum(v['bytes'] for v in manifest['voices']) == 26125872
+    assert len(manifest['voices']) == 165
+    assert manifest['revision'] == '6eb682034a8b7ddf8b0cc14664975b93f1bcb403'
+    assert sum(v['bytes'] for v in manifest['voices']) == 42262440
     assert not any(n.endswith('.safetensors') for n in archive.namelist())
     assert archive.getinfo('assets/licenses/Voices-NOTICE.txt').file_size > 100
     assert archive.getinfo('assets/licenses/German-Voices-NOTICE.txt').file_size > 100

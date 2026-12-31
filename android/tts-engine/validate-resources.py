@@ -46,10 +46,10 @@ from collections import Counter
 assets = app / 'src/main/assets'
 manifest = json.loads((assets / 'voices-manifest.json').read_text())
 voices = manifest['voices']
-assert manifest['revision'] == '0ee17205f254b5abc43b266c8a0f215565c352f7'
-assert Counter(v['language'] for v in voices) == dict(en=37, es=25, de=13, fr=15, pt=12)
-assert len({v['name'] for v in voices}) == len({v['asset'] for v in voices}) == 102
-assert sum(v['bytes'] for v in voices) == 26125872
+assert manifest['revision'] == '6eb682034a8b7ddf8b0cc14664975b93f1bcb403'
+assert Counter(v['language'] for v in voices) == dict(en=42, es=25, de=13, fr=15, pt=12, it=6, ar=6, hi=6, sv=6, ko=6, pl=6, nl=6, fi=5, no=5, ja=6)
+assert len({v['name'] for v in voices}) == len({v['asset'] for v in voices}) == 165
+assert sum(v['bytes'] for v in voices) == 42262440
 for voice in voices:
     assert re.fullmatch(r'voices/[A-Za-z0-9_-]+\.safetensors', voice['filename'])
     assert re.fullmatch(r'[a-f0-9]{64}', voice['sha256'])
@@ -74,7 +74,7 @@ assert 'modelSheet = ModelSheet.Catalog' in sheets and 'actions.importModel()' i
 assert ui.index('open_failed_model_button') < ui.index('state.installed.forEach')
 assert 'automatic_selection_switch' in ui and 'language_default_' in ui
 assert 'model_search_input' in ui and 'Routing.matchLanguage' in ui
-print('PASS: 102 pinned public voice metadata entries, no embedding assets, 5 language counts, original German identities; shared centered model row')
+print('PASS: 165 pinned public voice metadata entries, no embedding assets, 15 language counts, original German identities; shared centered model row')
 
 model_src = (app / 'src/main/java/ai/gradium/phonon/tts/Model.kt').read_text()
 install = model_src[model_src.index('fun install(context:'):model_src.index('fun code(language:')]

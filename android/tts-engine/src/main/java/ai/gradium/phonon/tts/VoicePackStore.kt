@@ -6,7 +6,7 @@ import java.util.concurrent.CancellationException
 
 /** A language transaction never touches a checkpoint or another language. */
 internal class VoicePackStore(private val root: File) {
-    fun target(language: String): File { require(language in listOf("en", "de", "fr", "es", "pt")); return File(root, language) }
+    fun target(language: String): File { require(language in Model.SUPPORTED); return File(root, language) }
     fun ready(language: String, entries: List<BundledVoice>): Boolean {
         val dir = target(language)
         return File(dir, "complete").isFile && entries.isNotEmpty() && entries.all { verified(File(dir, it.asset), it) }
