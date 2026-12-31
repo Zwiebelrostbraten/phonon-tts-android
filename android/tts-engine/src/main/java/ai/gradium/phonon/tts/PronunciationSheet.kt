@@ -2,9 +2,11 @@ package ai.gradium.phonon.tts
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
@@ -17,6 +19,8 @@ import java.util.Locale
 @Composable
 internal fun PronunciationSheet(initialLanguage: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    val speechPrefs = remember(context) { context.getSharedPreferences("speech", 0) }
+    var stripSsml by remember(speechPrefs) { mutableStateOf(speechPrefs.getBoolean("strip_ssml", false)) }
     val locale = LocalConfiguration.current.locales[0] ?: Locale.ENGLISH
     var language by remember { mutableStateOf(initialLanguage.takeIf { it in Model.SUPPORTED } ?: Model.SUPPORTED.first()) }
     var rules by remember(language) { mutableStateOf(PronunciationRules.load(context, language)) }
@@ -34,6 +38,27 @@ internal fun PronunciationSheet(initialLanguage: String, onDismiss: () -> Unit) 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.pronunciation_title), style = MaterialTheme.typography.headlineSmall)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = stripSsml,
+                        role = Role.Switch,
+                        onValueChange = {
+                            stripSsml = it
+                            speechPrefs.edit().putBoolean("strip_ssml", it).apply()
+                        },
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.ssml_title), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.ssml_hint), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = stripSsml, onCheckedChange = null)
+            }
+            HorizontalDivider()
             ExposedDropdownMenuBox(expanded = picker, onExpandedChange = { picker = it }) {
                 val name = Locale.forLanguageTag(language).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
                 OutlinedTextField(value = name, onValueChange = {}, readOnly = true, label = { Text(stringResource(R.string.pronunciation_language)) }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(picker) }, modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable))

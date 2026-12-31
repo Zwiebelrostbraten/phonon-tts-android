@@ -47,11 +47,13 @@ class SentenceSpeech(
 ) {
     enum class Result { COMPLETE, STOPPED, OUTPUT_ERROR }
 
-    fun speak(text: String, locale: Locale): Result {
+    fun speak(text: String, locale: Locale, stripSsml: Boolean = false): Result {
+        val cleaned = if (stripSsml) Ssml.clean(text) else null
+        val source = cleaned?.text ?: text
         var frames = 0L
-        for (span in SentenceSpans.split(text, locale)) {
+        for (span in SentenceSpans.split(source, locale)) {
             if (stopped()) return Result.STOPPED
-            val spoken = prepare(text.substring(span.from, span.until))
+            val spoken = prepare(source.substring(span.from, span.until))
             if (spoken.isBlank()) continue
             if (stopped()) return Result.STOPPED
             var marked = false
@@ -60,7 +62,11 @@ class SentenceSpeech(
                 else {
                     // Android requires this before audioAvailable; a rejected block ends the request.
                     if (!marked) {
-                        range(frames.toInt(), span.start, span.end)
+                        range(
+                            frames.toInt(),
+                            cleaned?.start(span.start) ?: span.start,
+                            cleaned?.end(span.end) ?: span.end,
+                        )
                         marked = true
                     }
                     if (stopped() || !send(bytes, n)) false

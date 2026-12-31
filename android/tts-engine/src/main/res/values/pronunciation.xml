@@ -1,4 +1,6 @@
 <resources>
+    <string name="ssml_title">Ignore SSML tags</string>
+    <string name="ssml_hint">Applies to all languages. Prevents apps such as navigation apps from reading markup aloud.</string>
     <string name="pronunciation_title">Pronunciation</string>
     <string name="pronunciation_language">Speech language</string>
     <string name="pronunciation_rule_number">Rule %1$d</string>

@@ -1,4 +1,6 @@
 <resources>
+    <string name="ssml_title">Ignorer les balises SSML</string>
+    <string name="ssml_hint">Toutes les langues. Évite la lecture des balises, par exemple dans les applications GPS.</string>
     <string name="pronunciation_title">Prononciation</string>
     <string name="pronunciation_language">Langue parlée</string>
     <string name="pronunciation_rule_number">Règle %1$d</string>

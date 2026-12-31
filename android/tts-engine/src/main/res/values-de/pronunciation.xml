@@ -1,4 +1,6 @@
 <resources>
+    <string name="ssml_title">SSML-Tags ignorieren</string>
+    <string name="ssml_hint">Gilt für alle Sprachen. Verhindert, dass etwa Navi-Apps Steuerbefehle vorlesen.</string>
     <string name="pronunciation_title">Aussprache</string>
     <string name="pronunciation_language">Sprache</string>
     <string name="pronunciation_rule_number">Regel %1$d</string>

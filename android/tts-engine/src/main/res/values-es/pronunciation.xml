@@ -1,4 +1,6 @@
 <resources>
+    <string name="ssml_title">Ignorar etiquetas SSML</string>
+    <string name="ssml_hint">Para todos los idiomas. Evita leer las etiquetas en voz alta, por ejemplo en aplicaciones de navegación.</string>
     <string name="pronunciation_title">Pronunciación</string>
     <string name="pronunciation_language">Idioma de voz</string>
     <string name="pronunciation_rule_number">Regla %1$d</string>
