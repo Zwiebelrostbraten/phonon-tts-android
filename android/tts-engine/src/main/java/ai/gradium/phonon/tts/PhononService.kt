@@ -85,7 +85,7 @@ class PhononService : TextToSpeechService() {
         }
         try {
             val rewrite = PronunciationRules.snapshot(this, lang)
-            val measures = SpokenMeasures(lang)
+            val measures = SpokenMeasures(lang, request.country)
             val result = Model.use(this,choice.entry) { model ->
                 model.tts.setLanguage(Model.nativeNormalizationLanguage(lang))
                 if (speaker in model.speakers) model.tts.setVoice(speaker)

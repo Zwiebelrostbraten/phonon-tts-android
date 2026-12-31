@@ -74,15 +74,46 @@ final class SpokenMeasures {
     private final boolean comma;
     private final Locale locale;
     private MeasureFormat formatter;
-    SpokenMeasures(String code) {
+    private java.text.DateFormat dateFormat;
+    private static final Pattern DATES = Pattern.compile(
+            "(?:https?://|www\\.)\\S+|(?<![\\p{L}\\p{N}/_.])([0-9]{1,2})/([0-9]{1,2})/([12][0-9]{3})(?![\\p{L}\\p{N}/_])");
+    SpokenMeasures(String code) { this(code, ""); }
+    SpokenMeasures(String code, String region) {
         words = WORDS.get(code);
-        locale = Locale.forLanguageTag(code.equals("no") ? "nb" : code);
+        if ("en".equals(code) && ("USA".equalsIgnoreCase(region) || "US".equalsIgnoreCase(region))) locale = Locale.US;
+        else if ("en".equals(code) && ("GBR".equalsIgnoreCase(region) || "GB".equalsIgnoreCase(region))) locale = Locale.UK;
+        else locale = Locale.forLanguageTag(code.equals("no") ? "nb" : code);
         comma = ",de,fr,es,pt,nl,fi,it,no,pl,sv,".contains("," + code + ",");
+    }
+    private String dates(String text) {
+        if (text.indexOf('/') < 0) return text;
+        Matcher dates = DATES.matcher(text);
+        StringBuffer out = new StringBuffer();
+        while (dates.find()) {
+            if (dates.group(1) == null) continue;
+            int a = Integer.parseInt(dates.group(1)), b = Integer.parseInt(dates.group(2));
+            // Avoid guessing between US and UK order for untagged English speech.
+            if (a <= 12 && b <= 12 && locale.equals(Locale.ENGLISH)) continue;
+            boolean monthFirst = b > 12 || (a <= 12 && locale.equals(Locale.US));
+            java.util.GregorianCalendar calendar = new java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"));
+            calendar.clear();
+            calendar.setLenient(false);
+            calendar.set(Integer.parseInt(dates.group(3)), (monthFirst ? a : b) - 1, monthFirst ? b : a);
+            if (dateFormat == null) {
+                dateFormat = java.text.DateFormat.getDateInstance(java.text.DateFormat.LONG, locale);
+                dateFormat.setTimeZone(calendar.getTimeZone());
+            }
+            try {
+                dates.appendReplacement(out, Matcher.quoteReplacement(dateFormat.format(calendar.getTime())));
+            } catch (IllegalArgumentException invalidDate) { /* preserve original */ }
+        }
+        dates.appendTail(out);
+        return out.toString();
     }
     String apply(String input) {
         if (words == null || input.length() > 16384) return input;
         if (!DIGITS.matcher(input).find() && input.indexOf('½') < 0 && input.indexOf('¼') < 0 && input.indexOf('¾') < 0) return input;
-        String text = DURATION.matcher(asciiDigits(input)).replaceAll("$1 min $2 s");
+        String text = DURATION.matcher(dates(asciiDigits(input))).replaceAll("$1 min $2 s");
         Matcher match = TOKENS.matcher(text);
         StringBuffer out = new StringBuffer();
         while (match.find()) {

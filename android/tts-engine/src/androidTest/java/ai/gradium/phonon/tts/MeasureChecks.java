@@ -13,9 +13,13 @@ public final class MeasureChecks {
             System.out.println(code + ": " + result);
             for (String token : new String[]{"kg", "1/2", "½", "°C", "km/h", "%", "kWh", "500ml", decimal})
                 check(!result.contains(token), code + " unexpanded: " + token);
-            String untouched = "https://example.org/1.5kg 10.0.0.1 2026-03-04 A123kg v1.2.3 05:30 3/4/2026 1234567890123456 42mystery name.2@site.org";
+            String untouched = "https://example.org/1.5kg 10.0.0.1 2026-03-04 A123kg v1.2.3 05:30 3/4/26 1234567890123456 42mystery name.2@site.org";
             check(untouched.equals(reader.apply(untouched)), reader.apply(untouched));
             check(reader.apply("42").equals("42"), code);
+            String date = reader.apply("31/12/2026");
+            check(!date.contains("/"), date);
+            check(reader.apply("31/02/2026").equals("31/02/2026"), "invalid date");
+            System.out.println("date " + code + ": " + date);
         }
         check(new SpokenMeasures("hi").apply("५kg").contains("किलोग्राम"), "Hindi digits");
         check(new SpokenMeasures("ar").apply("٣٫٥kg").contains("فاصلة"), "Arabic decimal");
@@ -29,6 +33,8 @@ public final class MeasureChecks {
         SpokenMeasures en = new SpokenMeasures("en");
         check(en.apply("1,234.50 kg").contains("1234 point five zero kilograms"), en.apply("1,234.50 kg"));
         check(en.apply("1m 39s").equals("1 minute 39 seconds"), en.apply("1m 39s"));
+        check(new SpokenMeasures("en", "USA").apply("03/04/2026").contains("March"), "US date");
+        check(new SpokenMeasures("en", "GBR").apply("03/04/2026").contains("April"), "UK date");
         check(en.apply("1m").equals("1 meter"), en.apply("1m"));
         check(en.apply("1 1/2 kg").equals("1 point five kilograms"), en.apply("1 1/2 kg"));
         check(en.apply("1/3 kg").equals("1/3 kg"), "unsupported fraction");
