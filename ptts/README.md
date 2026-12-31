@@ -1,6 +1,6 @@
 # Shared CPU runtime
 
-This is the Phonon 0.4.1 inference library used by the Android app through
+This is the Phonon inference library ([workspace version](../Cargo.toml)) used by the Android app through
 [`ptts-ffi`](../ptts-ffi/README.md). See [Android development](../docs/android-development.md)
 for builds and tests, and [Gradium’s upstream project](https://github.com/gradium-ai/xn-ptts)
 for the original runtime documentation. This fork is community maintained.
