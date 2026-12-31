@@ -25,7 +25,7 @@ def check_elf(data, machine):
 
 
 def check_badging(badging):
-    assert "package: name='io.github.zwiebelrostbraten.phonontts' versionCode='18' versionName='1.3.0'" in badging
+    assert "package: name='io.github.zwiebelrostbraten.phonontts' versionCode='19' versionName='1.3.1'" in badging
     assert 'application-debuggable' not in badging
     assert "minSdkVersion:'24'" in badging and "targetSdkVersion:'36'" in badging
     locales = set(re.findall(r"'([^']+)'", re.search(r'^locales: (.+)$', badging, re.M).group(1)))

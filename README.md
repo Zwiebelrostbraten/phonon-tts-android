@@ -18,7 +18,7 @@
   <a href="docs/f-droid.md">F-Droid submission preparation</a>
 </p>
 
-Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-ptts) to Android as a system text-to-speech engine. Use it with reading and accessibility apps that support Android’s TextToSpeech service. After downloading a model and any optional voices, speech is generated entirely on your device, without an internet connection.
+Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-ptts) to Android as a system text-to-speech engine. Use it with reading and accessibility apps that support Android’s TextToSpeech service. After downloading a model and its matching voices, speech is generated entirely on your device, without an internet connection.
 
 **Distribution status:** The download link provides the latest signed **Phonon TTS Community** APK, with its own application ID (`io.github.zwiebelrostbraten.phonontts`), distinct artwork and a dedicated Community release key. It installs alongside the earlier Phonon TTS app; earlier app data is not migrated. Source builds remain unsigned by default. It is not yet listed on F-Droid; see [distribution and signing](docs/f-droid.md).
 
@@ -39,7 +39,7 @@ Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-pt
 
 1. [Download the latest APK](https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest) and install it on your device.
 2. Open the app and download a model. Start with **phonon-31m-en** for free English speech without an account.
-3. Select your model, language and voice, then listen to the sample. Download additional voices if desired.
+3. Select your model, language and voice, then listen to the sample. Model downloads include the matching voice packs automatically.
 4. In Android’s **Text-to-speech output** settings, select this app as your preferred engine.
 
 The initial model download is required (approximately 65–75 MB). The English 31M model uses Apache-2.0; the 40M models require Hugging Face approval and a read token and are licensed **CC-BY-NC-4.0 for noncommercial use**. See [model access and setup](docs/user-guide.md#models) before downloading them.

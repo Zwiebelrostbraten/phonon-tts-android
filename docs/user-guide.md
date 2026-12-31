@@ -10,7 +10,7 @@ Requires **Android 7+ (API 24)** and ARM64 with **ARMv8.2 dotprod and FP16**, or
 
 1. Download the APK from the [latest stable release](https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest) and open it. If prompted, allow installation from the browser or file manager you used.
 2. Open the app and download a model. **phonon-31m-en** provides English without an account; the 40M models require Hugging Face approval and a saved read token (see [Models](#models)). No model weights are bundled in the APK.
-3. Select an installed model, spoken language and voice, then play the sample. Additional voice packs are optional downloads.
+3. Select an installed model, spoken language and voice, then play the sample. The app downloads the matching voice packs automatically after the model is installed.
 4. In Android settings, search for **Text-to-speech output**, choose the app as the preferred engine and play the system sample. Setting names vary by device. Your reader must support Android system TTS.
 
 **Which release you get:** the download link provides the latest signed **Phonon TTS Community** APK, labelled **Phonon TTS Community** in the launcher and Android TTS settings. Its package is `io.github.zwiebelrostbraten.phonontts`. It installs separately from the earlier `ai.gradium.phonon.tts` app; open the Community app, set up its models and select it as the TTS engine. The older app and its data remain untouched.
@@ -57,9 +57,9 @@ Delete an installed model with its delete icon and confirm the named entry. Othe
 
 ## Voices
 
-Optional [public Gradium voices](https://huggingface.co/gradium/phonon-voices) are Apache-2.0 and require no token: **165 total**. English has 42, Spanish 25, French 15, German 13 and Portuguese 12. Arabic, Dutch, Hindi, Italian, Japanese, Korean, Polish and Swedish have six each; Finnish and Norwegian have five each. If you already have the older English pack, download the updated pack to add the five new voices.
+The [public Gradium voices](https://huggingface.co/gradium/phonon-voices) are Apache-2.0 and require no token: **165 total**. English has 42, Spanish 25, French 15, German 13 and Portuguese 12. Arabic, Dutch, Hindi, Italian, Japanese, Korean, Polish and Swedish have six each; Finnish and Norwegian have five each. If you already have the older English pack, download the updated pack to add the five new voices.
 
-Use the download action beside the selected voice to fetch that language’s pack once. Packs are shared across matching models; activation may also keep checkpoint-local copies. The APK contains names, hashes and attribution only, **no voice embeddings**, including German. The default voice arrives with the model. Existing German voice files and preferences are preserved by updates.
+Each model download also fetches missing packs for all languages supported by that model. Complete packs are skipped. If you cancel during this step or a pack fails, the model remains usable with its default voice. Use the download button beside the selected voice to retry or add packs for earlier installations and offline imports. Opening the app or using speech does not start a download. Packs are shared across matching models; activation may also keep checkpoint-local copies. The APK contains names, hashes and attribution only, **no voice embeddings**, including German. The default voice arrives with the model. Existing German voice files and preferences are preserved by updates.
 
 ## Pronunciation and numbers
 
