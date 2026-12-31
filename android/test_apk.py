@@ -11,8 +11,8 @@ spec.loader.exec_module(verify)
 class ElfAlignment(unittest.TestCase):
     def test_sdk_badging_uses_min_sdk_field(self):
         gradle = (Path(__file__).parent / "tts-engine/build.gradle.kts").read_text(encoding="utf-8")
-        code = re.search(r"versionCode\s*=\s*(\d+)", gradle).group(1)
-        name = re.search(r'versionName\s*=\s*"([^"]+)"', gradle).group(1)
+        code, = re.findall(r"versionCode\s*=\s*(\d+)", gradle)
+        name, = re.findall(r'versionName\s*=\s*"([^"]+)"', gradle)
         badging = f"""package: name='io.github.zwiebelrostbraten.phonontts' versionCode='{code}' versionName='{name}'
 minSdkVersion:'24'
 targetSdkVersion:'36'
