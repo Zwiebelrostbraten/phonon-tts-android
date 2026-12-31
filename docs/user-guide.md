@@ -69,7 +69,15 @@ For each original sentence, enabled rules run from top to bottom before built-in
 
 The engine expands common metric and electrical measurements, speeds, temperatures, storage, percentages, decimal digits and halves/quarters before units. For example, `1,5 km` becomes `1 Komma fünf Kilometer` in German. `1m 39s` is a duration; `1m` alone is a length. Four-digit-year slash dates use localized calendar names. A regionless English request leaves ambiguous dates like `03/04/2026` alone; explicit US and UK regions use their respective order. These are pronunciation aids, not a general math parser. Model behavior still varies by language.
 
+## Language detection and SSML
+
+If Android supplies neither a voice nor a language (including `und`, `unk` and `zxx`), the engine estimates the language on device and uses the installed model assigned to it. It respects manual defaults. Short or ambiguous text and missing models fall back to an installed system language or the first available language. Android may supply a default language even when the calling app does not set one. Explicit language and voice choices take priority.
+
+Under **Pronunciation**, enable **Ignore SSML tags** if a navigation app reads markup aloud. This switch applies to every language and is off by default. It removes markup; it does not implement timed pauses or SSML prosody. Based on [cadecomposer’s contribution](https://github.com/Zwiebelrostbraten/phonon-tts-android/pull/1).
+
 ## Privacy
+
+Opening settings checks GitHub for the latest stable version. Successful checks are cached for six hours. Skip a version or open its release page manually. No APK is installed automatically. This check is separate from synthesis and sends no speech text or model credentials. Installs identified as F-Droid or F-Droid Basic skip the check.
 
 Speech text and generated audio are processed on device. Model and voice downloads connect to Hugging Face and allowed CDNs; synthesis works offline after installation. The app has no additional telemetry code.
 
