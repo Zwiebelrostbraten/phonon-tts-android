@@ -20,6 +20,9 @@ pub struct Engine {
     voices: Vec<String>,
     languages: Vec<String>,
     voice: Option<String>,
+    /// Left `None`, the builder's defaults.
+    temperature: Option<f32>,
+    seed: Option<u64>,
     /// Applied here rather than by `synth`, which is built with `Normalize::OFF`, so that
     /// `set_language` can change it without a reload. `Synth` applies it first thing anyway.
     normalize: Normalize,
@@ -44,11 +47,14 @@ impl Engine {
                 ),
             )?;
         let frame_rate = cfg.mimi.frame_rate;
+        // A checkpoint that speaks only its built-in voices takes no voice file.
+        let voices =
+            if cfg.closed_voices() { vec![] } else { ptts::loader::checkpoint_voices(dir) };
         let mut builder = SynthBuilder::new(cfg, weights, Normalize::OFF)
             .tokenizer_file(dir.join("tokenizer.json"))
             .device(DeviceKind::Cpu)
             .quant(quant);
-        for (name, path) in ptts::loader::checkpoint_voices(dir) {
+        for (name, path) in voices {
             builder = builder.add_voice(name, path);
         }
         let synth = builder.build().map_err(|e| e.to_string())?;
@@ -57,6 +63,8 @@ impl Engine {
             voices: synth.voices(),
             languages: synth.languages().to_vec(),
             voice: synth.default_voice(),
+            temperature: None,
+            seed: None,
             normalize,
             synth,
             frame_size,
@@ -77,10 +85,28 @@ impl Engine {
         Ok(())
     }
 
+    /// Add the voice file at `path` as `name`, replacing a voice of that name. The loader
+    /// refuses a file made for another model, by the encoder its metadata records.
+    pub fn add_voice(&mut self, name: &str, path: &Path) -> Result<(), String> {
+        self.synth.add_voice_file(name, path).map_err(|e| e.to_string())?;
+        self.voices = self.synth.voices();
+        Ok(())
+    }
+
     /// Normalize text as `lang` from the next utterance on.
     pub fn set_language(&mut self, lang: &str) -> Result<(), String> {
         self.normalize = lang.parse::<Normalize>().map_err(|e| e.to_string())?;
         Ok(())
+    }
+
+    /// Sample at `temperature`, already checked, from the next utterance on.
+    pub fn set_temperature(&mut self, temperature: f32) {
+        self.temperature = Some(temperature);
+    }
+
+    /// Seed the sampling from the next utterance on.
+    pub fn set_seed(&mut self, seed: u64) {
+        self.seed = Some(seed);
     }
 
     pub fn speak(
@@ -89,7 +115,12 @@ impl Engine {
         sink: &mut dyn FnMut(&[f32]) -> bool,
     ) -> Result<PttsResult, String> {
         let start = std::time::Instant::now();
-        let opts = SpeechOptions { voice: self.voice.clone(), ..Default::default() };
+        let opts = SpeechOptions {
+            voice: self.voice.clone(),
+            temperature: self.temperature,
+            seed: self.seed,
+            ..Default::default()
+        };
         let text = self.normalize.apply(text);
         let stream = self.synth.stream_with(&text, &opts).map_err(|e| e.to_string())?;
         let (mut samples, mut ttfa) = (0, None);

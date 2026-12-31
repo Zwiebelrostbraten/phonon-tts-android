@@ -57,6 +57,17 @@ fn c_string(e: &str) -> CString {
     CString::new(e.replace('\0', " ")).expect("NULs were replaced")
 }
 
+/// On success, keep the string borrowed from `ptts_last_error` valid.
+fn setter_result(last_error: &mut Option<CString>, result: Result<(), String>) -> bool {
+    match result {
+        Ok(()) => true,
+        Err(e) => {
+            *last_error = Some(c_string(&e));
+            false
+        }
+    }
+}
+
 /// Run `f`, turning a panic into an error: unwinding across the C interface aborts the app.
 fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|p| {
@@ -87,7 +98,7 @@ fn open(dir: &Path, unit: u32, lang: &str) -> Result<PttsHandle, String> {
 }
 
 /// Load a checkpoint folder in `dir` using `PTTS_UNIT_CPU`, normalizing text as
-/// `lang` (`en`, `fr`, `de`, `es`, `pt`, or `none`). Null on failure; then
+/// `lang` (a normalization code or `none`). Null on failure; then
 /// `ptts_last_error(NULL)`, on the same thread, says why. A checkpoint without voices
 /// loads, lists none, and speaks in no particular voice.
 ///
@@ -172,16 +183,46 @@ pub unsafe extern "C" fn ptts_set_voice(h: *mut PttsHandle, name: *const c_char)
         }
         h.engine.set_voice(&name)
     });
-    match r {
-        Ok(()) => true,
-        Err(e) => {
-            h.last_error = Some(c_string(&e));
-            false
-        }
-    }
+    setter_result(&mut h.last_error, r)
 }
 
-/// Normalize text as `lang` (`en`, `fr`, `de`, `es`, `pt`, or `none`) from the next `ptts_speak`
+/// Add the voice file at `path`, a voice from the voice catalog or Gradium Studio for instance,
+/// as `name`, replacing a voice of that name: `ptts_voices` lists it from then on and
+/// `ptts_set_voice` picks it. The file can be anywhere, not only in the checkpoint's `voices/`.
+/// A file made for another model is refused, when it records the encoder it was made with, as
+/// the catalog's and Studio's do. The block `ptts_voices` returned before is invalid after a
+/// success. Returns false on failure; see
+/// `ptts_last_error`.
+///
+/// # Safety
+/// `h` must come from `ptts_new`; `name` and `path` must be NUL-terminated UTF-8.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ptts_add_voice(
+    h: *mut PttsHandle,
+    name: *const c_char,
+    path: *const c_char,
+) -> bool {
+    let h = unsafe { &mut *h };
+    let name = unsafe { CStr::from_ptr(name) }.to_string_lossy().to_string();
+    let path = unsafe { CStr::from_ptr(path) }.to_string_lossy().to_string();
+    let r = guarded(|| {
+        check_voice_name(&name)?;
+        h.engine.add_voice(&name, Path::new(&path))?;
+        h.voice_blob = nul_separated(h.engine.voices());
+        Ok(())
+    });
+    setter_result(&mut h.last_error, r)
+}
+
+/// An empty name would end the `ptts_voices` block early, hiding every voice after it.
+fn check_voice_name(name: &str) -> Result<(), String> {
+    if name.is_empty() {
+        return Err("a voice name must not be empty".into());
+    }
+    Ok(())
+}
+
+/// Normalize text as `lang` (a code `ptts_new` takes, or `none`) from the next `ptts_speak`
 /// on, as `ptts_new` does: switching languages needs no reload. Returns false on failure; see
 /// `ptts_last_error`.
 ///
@@ -191,13 +232,39 @@ pub unsafe extern "C" fn ptts_set_voice(h: *mut PttsHandle, name: *const c_char)
 pub unsafe extern "C" fn ptts_set_language(h: *mut PttsHandle, lang: *const c_char) -> bool {
     let h = unsafe { &mut *h };
     let lang = unsafe { CStr::from_ptr(lang) }.to_string_lossy().to_string();
-    match guarded(|| h.engine.set_language(&lang)) {
-        Ok(()) => true,
-        Err(e) => {
-            h.last_error = Some(c_string(&e));
-            false
-        }
+    let r = guarded(|| h.engine.set_language(&lang));
+    setter_result(&mut h.last_error, r)
+}
+
+/// Sample at `temperature` from the next `ptts_speak` on: higher varies more, 0 removes the
+/// randomness. The default is the model's. Returns false for a negative, infinite or NaN
+/// temperature; see `ptts_last_error`.
+///
+/// # Safety
+/// `h` must come from `ptts_new`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ptts_set_temperature(h: *mut PttsHandle, temperature: f32) -> bool {
+    let h = unsafe { &mut *h };
+    let r = check_temperature(temperature).map(|()| h.engine.set_temperature(temperature));
+    setter_result(&mut h.last_error, r)
+}
+
+fn check_temperature(temperature: f32) -> Result<(), String> {
+    // Not finite rules out NaN too. An infinite one would only fail at the next `ptts_speak`.
+    if !temperature.is_finite() || temperature < 0.0 {
+        return Err(format!("temperature must be finite and >= 0, got {temperature}"));
     }
+    Ok(())
+}
+
+/// Seed the sampling from every `ptts_speak` on until it is set again: on the same device and
+/// model, the same seed gives the same audio, another seed another take of the same text.
+///
+/// # Safety
+/// `h` must come from `ptts_new`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn ptts_set_seed(h: *mut PttsHandle, seed: u64) {
+    unsafe { (*h).engine.set_seed(seed) }
 }
 
 /// The last error on `h`, or, when `h` is null, the last `ptts_new` failure on this thread.
@@ -220,5 +287,35 @@ pub unsafe extern "C" fn ptts_last_error(h: *const PttsHandle) -> *const c_char 
 pub unsafe extern "C" fn ptts_free(h: *mut PttsHandle) {
     if !h.is_null() {
         drop(unsafe { Box::from_raw(h) });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{check_temperature, check_voice_name, setter_result};
+
+    #[test]
+    fn successful_setter_preserves_the_borrowed_error() {
+        let mut error = None;
+        assert!(!setter_result(&mut error, Err("bad\0voice".into())));
+        let ptr = error.as_ref().unwrap().as_ptr();
+        assert!(setter_result(&mut error, Ok(())));
+        assert_eq!(error.as_ref().unwrap().as_ptr(), ptr);
+        assert_eq!(error.unwrap().to_bytes(), b"bad voice");
+    }
+
+    #[test]
+    fn voice_name_is_not_empty() {
+        assert!(check_voice_name("mine").is_ok());
+        assert!(check_voice_name("").is_err());
+    }
+
+    #[test]
+    fn temperature_is_not_negative() {
+        assert!(check_temperature(0.0).is_ok());
+        assert!(check_temperature(0.5).is_ok());
+        assert!(check_temperature(-0.1).is_err());
+        assert!(check_temperature(f32::NAN).is_err());
+        assert!(check_temperature(f32::INFINITY).is_err());
     }
 }

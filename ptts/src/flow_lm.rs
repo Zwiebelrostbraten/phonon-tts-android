@@ -8,7 +8,7 @@
 pub use crate::conditioners::LUTConditioner;
 use crate::mlp::SimpleMLPAdaLN;
 pub use crate::mlp::TimeRmsNorm;
-use crate::transformer::{StreamingTransformer, StreamingTransformerState};
+use crate::transformer::{Attention, DeviceStep, StreamingTransformer, StreamingTransformerState};
 use crate::tts_model::TTSConfig;
 use std::collections::HashMap;
 use xn::nn::{Linear, var_builder::Path};
@@ -78,29 +78,33 @@ impl Rng for ReplayRng {
     }
 }
 
+/// The flow net's time conditioning for each of `num_steps` solver steps, `[1, flow_dim]` each.
+fn lsd_time_embeddings<T: WithDTypeF, B: Backend>(
+    flow_net: &SimpleMLPAdaLN<T, B>,
+    num_steps: usize,
+    dev: &B,
+) -> Result<Vec<Tensor<T, B>>> {
+    (0..num_steps)
+        .map(|i| {
+            let s = Tensor::full(T::from_f32(i as f32 / num_steps as f32), (1, 1), dev)?;
+            let t = Tensor::full(T::from_f32((i + 1) as f32 / num_steps as f32), (1, 1), dev)?;
+            flow_net.time_embedding(&[&s, &t])
+        })
+        .collect()
+}
+
 /// Lagrangian Self Distillation decode.
-/// Rebuilds the data sample from starting point x_0.
+/// Rebuilds the data sample from starting point x_0, one solver step per time embedding.
 fn lsd_decode<T: WithDTypeF, B: Backend>(
     flow_net: &SimpleMLPAdaLN<T, B>,
     transformer_out: &Tensor<T, B>,
     x_0: &Tensor<T, B>,
-    num_steps: usize,
+    time_embeddings: &[Tensor<T, B>],
 ) -> Result<Tensor<T, B>> {
     let mut current = x_0.clone();
-    let dev = x_0.device();
-
-    for i in 0..num_steps {
-        let s_val = i as f32 / num_steps as f32;
-        let t_val = (i + 1) as f32 / num_steps as f32;
-
-        // Create s and t tensors matching x_0 shape but with last dim = 1
-        let shape: Vec<usize> =
-            x_0.dims().iter().copied().take(x_0.rank() - 1).chain([1]).collect();
-        let s = Tensor::full(T::from_f32(s_val), shape.clone(), dev)?;
-        let t = Tensor::full(T::from_f32(t_val), shape, dev)?;
-
-        let flow_dir = flow_net.forward(transformer_out, &[&s, &t], &current)?;
-        let step_scale = T::from_f32(1.0 / num_steps as f32);
+    let step_scale = T::from_f32(1.0 / time_embeddings.len() as f32);
+    for t_emb in time_embeddings {
+        let flow_dir = flow_net.forward(transformer_out, Some(t_emb), &current)?;
         current = current.add(&flow_dir.scale(step_scale)?)?;
     }
     Ok(current)
@@ -122,9 +126,46 @@ pub struct FlowLMConfig {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gelu: Option<crate::transformer::Gelu>,
     /// The flow net's time-embedding RMS norm, see [`TimeRmsNorm`]: `rms_var` (the default) for
-    /// pocket-tts checkpoints, `rms` for audiocraft (audium, phonon) ones.
+    /// pocket-tts checkpoints, `rms` for audiocraft (phonon) ones.
     #[serde(default)]
     pub time_rms_norm: TimeRmsNorm,
+    /// How the flow net turns noise into a latent, see [`FlowType`].
+    #[serde(default)]
+    pub flow_type: FlowType,
+    /// Width of the backbone output the flow net and the EOS head read: a bias-free `z_proj`
+    /// from `d_model` when set, the transformer output itself when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub z_dim: Option<usize>,
+    /// Width of the attention's queries and output, `d_model` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attn_dim: Option<usize>,
+    /// Key/value heads, each shared by `num_heads / num_kv_heads` query heads (grouped-query
+    /// attention), `num_heads` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub num_kv_heads: Option<usize>,
+}
+
+impl FlowLMConfig {
+    pub(crate) fn attention(&self) -> Result<Attention> {
+        crate::transformer::Kind::FlowLm {
+            attn_dim: self.attn_dim.unwrap_or(self.d_model),
+            num_kv_heads: self.num_kv_heads.unwrap_or(self.num_heads),
+        }
+        .validate(self.d_model, self.num_heads)
+    }
+}
+
+/// The flow net's sampler.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FlowType {
+    /// Lagrangian self-distillation: `lsd_decode_steps` steps, each conditioned on two times.
+    #[default]
+    Lsd,
+    /// One evaluation without time conditions, whose output is the latent.
+    Drifting,
+    /// One evaluation without time conditions, whose output is added to the noise.
+    Pointwise,
 }
 
 /// Transformer-based flow language model.
@@ -141,6 +182,11 @@ pub struct FlowLM<Q: BackendQ> {
     out_norm_weight: Tensor<Q::T, Q::B>,
     out_norm_bias: Tensor<Q::T, Q::B>,
     out_eos: Linear<Q::T, Q::B>,
+    z_proj: Option<Linear<Q::T, Q::B>>,
+    flow_type: FlowType,
+    /// [`lsd_time_embeddings`] for the checkpoint's own number of solver steps.
+    lsd_time_embeddings: Vec<Tensor<Q::T, Q::B>>,
+    /// Width of the backbone output the flow net and the EOS head read.
     pub dim: usize,
     pub ldim: usize,
 }
@@ -162,6 +208,18 @@ pub enum StepInput<'a, Q: BackendQ> {
 pub struct FlowLMState<Q: BackendQ> {
     pub transformer_state: StreamingTransformerState<Q::T, Q::B>,
     pub conditions: Option<Tensor<Q::T, Q::B>>,
+    /// Backbone output `[b, dim]` for the first (`StepInput::Bos`) frame, precomputed in the
+    /// text prompt's batched prefill when [`FlowLM::prompt_text_and_bos`] was used.
+    pub(crate) pending_bos_out: Option<Tensor<Q::T, Q::B>>,
+}
+
+impl<Q: BackendQ> FlowLMState<Q> {
+    pub fn new(
+        transformer_state: StreamingTransformerState<Q::T, Q::B>,
+        conditions: Option<Tensor<Q::T, Q::B>>,
+    ) -> Self {
+        Self { transformer_state, conditions, pending_bos_out: None }
+    }
 }
 
 impl<Q: BackendQ> FlowLM<Q> {
@@ -170,6 +228,16 @@ impl<Q: BackendQ> FlowLM<Q> {
         tokenizer: Box<dyn crate::Tokenizer + Send + Sync>,
         config: &TTSConfig,
         conditions: &HashMap<String, String>,
+    ) -> Result<Self> {
+        Self::load_validated(vb, tokenizer, config, conditions, config.flow_lm.attention()?)
+    }
+
+    pub(crate) fn load_validated(
+        vb: &Path<Q::B>,
+        tokenizer: Box<dyn crate::Tokenizer + Send + Sync>,
+        config: &TTSConfig,
+        conditions: &HashMap<String, String>,
+        attention: Attention,
     ) -> Result<Self> {
         let cfg = &config.flow_lm;
         let conditioner = LUTConditioner::load(
@@ -185,27 +253,32 @@ impl<Q: BackendQ> FlowLM<Q> {
             conditions,
         )?;
 
+        let dim = cfg.z_dim.unwrap_or(cfg.d_model);
+        let num_time_conds = match cfg.flow_type {
+            FlowType::Lsd => 2,
+            FlowType::Drifting | FlowType::Pointwise => 0,
+        };
         let flow_net = SimpleMLPAdaLN::load(
             &vb.pp("flow_net"),
             cfg.ldim,       // in_channels
             cfg.flow_dim,   // model_channels
             cfg.ldim,       // out_channels
-            cfg.d_model,    // cond_channels
+            dim,            // cond_channels
             cfg.flow_depth, // num_res_blocks
-            2,              // num_time_conds
+            num_time_conds,
             cfg.time_rms_norm,
         )?;
+        let z_proj =
+            cfg.z_dim.map(|z| Linear::load(vb.pp("z_proj"), cfg.d_model, z)).transpose()?;
 
-        let mut transformer = StreamingTransformer::load(
+        let mut transformer = StreamingTransformer::load_validated(
             &vb.pp("transformer"),
-            cfg.d_model,
-            cfg.num_heads,
+            attention,
             cfg.num_layers,
             None,
             cfg.dim_feedforward,
             None,
             cfg.max_period,
-            crate::transformer::Kind::FlowLm,
         )?;
         transformer.set_gelu(cfg.gelu.unwrap_or_else(|| config.default_gelu()));
 
@@ -215,7 +288,11 @@ impl<Q: BackendQ> FlowLM<Q> {
         let input_linear = Linear::load(vb.pp("input_linear"), cfg.ldim, cfg.d_model)?;
         let out_norm_weight = vb.pp("out_norm").tensor("weight", (cfg.d_model,))?;
         let out_norm_bias = vb.pp("out_norm").tensor("bias", (cfg.d_model,))?;
-        let out_eos = Linear::load_b(vb.pp("out_eos"), cfg.d_model, 1)?;
+        let out_eos = Linear::load_b(vb.pp("out_eos"), dim, 1)?;
+        let lsd_time_embeddings = match cfg.flow_type {
+            FlowType::Lsd => lsd_time_embeddings(&flow_net, config.lsd_decode_steps, vb.device())?,
+            FlowType::Drifting | FlowType::Pointwise => vec![],
+        };
 
         Ok(Self {
             conditioner,
@@ -229,14 +306,17 @@ impl<Q: BackendQ> FlowLM<Q> {
             out_norm_weight,
             out_norm_bias,
             out_eos,
-            dim: cfg.d_model,
+            z_proj,
+            flow_type: cfg.flow_type,
+            lsd_time_embeddings,
+            dim,
             ldim: cfg.ldim,
         })
     }
 
     pub fn init_state(&self, batch_size: usize, sequence_length: usize) -> Result<FlowLMState<Q>> {
         let transformer_state = self.transformer.init_state(batch_size, sequence_length)?;
-        Ok(FlowLMState { transformer_state, conditions: None })
+        Ok(FlowLMState { transformer_state, conditions: None, pending_bos_out: None })
     }
 
     /// Run the backbone: concat text_embeddings + input, run transformer, strip prefix.
@@ -246,18 +326,55 @@ impl<Q: BackendQ> FlowLM<Q> {
         text_embeddings: &Tensor<Q::T, Q::B>,
         seq_len: usize,
         state: &mut FlowLMState<Q>,
+        step: Option<&DeviceStep<Q::T, Q::B>>,
     ) -> Result<Tensor<Q::T, Q::B>> {
         let input = match state.conditions.as_ref().or(self.condition_providers.as_ref()) {
             Some(ns) => input.broadcast_add(ns)?,
             None => input.clone(),
         };
-        let input = Tensor::cat(&[text_embeddings, &input], 1)?;
-        let out = self.transformer.forward(&input, &mut state.transformer_state)?;
-        let out = out.layer_norm(&self.out_norm_weight, &self.out_norm_bias, 1e-5)?;
-        // Remove prefix, keep only last seq_len positions
+        let input = if text_embeddings.dim(1usize)? == 0 {
+            input
+        } else {
+            Tensor::cat(&[text_embeddings, &input], 1)?
+        };
+        let out = match step {
+            Some(step) => {
+                self.transformer.forward_step(&input, &mut state.transformer_state, step)?
+            }
+            None => self.transformer.forward(&input, &mut state.transformer_state)?,
+        };
+        // Remove prefix first so `layer_norm` only normalizes the kept `seq_len` positions.
         let total = out.dim(1usize)?;
         let start = total - seq_len;
-        out.narrow(1, start..total)?.contiguous()
+        let out = if start == 0 { out } else { out.narrow(1, start..total)?.contiguous()? };
+        let out = out.layer_norm(&self.out_norm_weight, &self.out_norm_bias, 1e-5)?;
+        match &self.z_proj {
+            Some(z_proj) => z_proj.forward(&out),
+            None => Ok(out),
+        }
+    }
+
+    /// Run `text_embeddings` and the first frame's BOS position together in one batched backbone
+    /// pass, stashing the BOS output in `state.pending_bos_out` for the first `StepInput::Bos`
+    /// step. Because attention is causal, the KV entries and BOS output match running the two
+    /// separately while saving a full single-row pass over the transformer weights on frame 0.
+    pub(crate) fn prompt_text_and_bos(
+        &self,
+        text_embeddings: &Tensor<Q::T, Q::B>,
+        state: &mut FlowLMState<Q>,
+    ) -> Result<()> {
+        let b = text_embeddings.dim(0usize)?;
+        let bos = self.step_embedding(StepInput::Bos { batch: b })?;
+        let bos_in = self.input_linear.forward(&bos)?;
+        let t_out = self.backbone(&bos_in, text_embeddings, 1, state, None)?;
+        state.pending_bos_out = Some(t_out.reshape((b, self.dim))?);
+        Ok(())
+    }
+
+    /// The first step's input, `[batch, 1, ldim]`.
+    #[cfg_attr(not(feature = "cuda"), allow(dead_code))]
+    pub(crate) fn bos(&self, batch: usize) -> Result<Tensor<Q::T, Q::B>> {
+        self.step_embedding(StepInput::Bos { batch })
     }
 
     fn step_embedding(&self, input: StepInput<'_, Q>) -> Result<Tensor<Q::T, Q::B>> {
@@ -280,12 +397,61 @@ impl<Q: BackendQ> FlowLM<Q> {
         lsd_decode_steps: usize,
         rng: &mut impl Rng,
     ) -> Result<(Tensor<Q::T, Q::B>, Tensor<Q::T, Q::B>)> {
+        let noise = Tensor::from_vec(self.sample_noise(b, rng), (b, self.ldim), t_out.device())?;
+        self.sample_from_noise(t_out, &noise, lsd_decode_steps)
+    }
+
+    /// The solver's starting point for `b` rows, drawn from `rng` in the order every sampler
+    /// uses.
+    pub(crate) fn sample_noise(&self, b: usize, rng: &mut impl Rng) -> Vec<Q::T> {
+        (0..b * self.ldim).map(|_| Q::T::from_f32(rng.sample())).collect()
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn sample_from_noise(
+        &self,
+        t_out: &Tensor<Q::T, Q::B>,
+        noise: &Tensor<Q::T, Q::B>,
+        lsd_decode_steps: usize,
+    ) -> Result<(Tensor<Q::T, Q::B>, Tensor<Q::T, Q::B>)> {
+        let b = t_out.dim(0usize)?;
         let eos_logit = self.out_eos.forward(t_out)?;
-        let noise_data: Vec<Q::T> =
-            (0..b * self.ldim).map(|_| Q::T::from_f32(rng.sample())).collect();
-        let noise = Tensor::from_vec(noise_data, (b, self.ldim), t_out.device())?;
-        let latent = lsd_decode(&self.flow_net, t_out, &noise, lsd_decode_steps)?;
+        let latent = match self.flow_type {
+            FlowType::Lsd if lsd_decode_steps == self.lsd_time_embeddings.len() => {
+                lsd_decode(&self.flow_net, t_out, noise, &self.lsd_time_embeddings)?
+            }
+            FlowType::Lsd => {
+                let time_embeddings =
+                    lsd_time_embeddings(&self.flow_net, lsd_decode_steps, t_out.device())?;
+                lsd_decode(&self.flow_net, t_out, noise, &time_embeddings)?
+            }
+            FlowType::Drifting => self.flow_net.forward(t_out, None, noise)?,
+            FlowType::Pointwise => noise.add(&self.flow_net.forward(t_out, None, noise)?)?,
+        };
         Ok((latent.reshape((b, 1, self.ldim))?, eos_logit))
+    }
+
+    /// A step at the position `step` holds on the device, see [`DeviceStep`], from the previous
+    /// latent `[b, 1, ldim]` and the solver's starting point `noise`, `[b, ldim]`: every
+    /// operand is a tensor, so the step can be recorded once and replayed. Leaves the host-side
+    /// position for the caller to advance.
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+    #[cfg_attr(not(feature = "cuda"), allow(dead_code))]
+    pub(crate) fn sample_next_latent_step(
+        &self,
+        latent: &Tensor<Q::T, Q::B>,
+        text_embeddings: &Tensor<Q::T, Q::B>,
+        state: &mut FlowLMState<Q>,
+        step: &DeviceStep<Q::T, Q::B>,
+        noise: &Tensor<Q::T, Q::B>,
+        lsd_decode_steps: usize,
+    ) -> Result<(Tensor<Q::T, Q::B>, Tensor<Q::T, Q::B>)> {
+        let (b, s, _) = latent.dims3()?;
+        let input = self.input_linear.forward(latent)?;
+        let t_out = self.backbone(&input, text_embeddings, s, state, Some(step))?;
+        let t_len = t_out.dim(1usize)?;
+        let t_out = t_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?;
+        self.sample_from_noise(&t_out, noise, lsd_decode_steps)
     }
 
     /// Records a sampling step, returning the latent and the *raw* eos logit.
@@ -302,13 +468,25 @@ impl<Q: BackendQ> FlowLM<Q> {
         lsd_decode_steps: usize,
         rng: &mut impl Rng,
     ) -> Result<(Tensor<Q::T, Q::B>, Tensor<Q::T, Q::B>)> {
+        if let StepInput::Bos { batch } = input
+            && text_embeddings.dim(1usize)? == 0
+            && let Some(t_out) = state.pending_bos_out.take()
+            && t_out.dim(0usize)? == batch
+        {
+            return self.sample_from(&t_out, batch, lsd_decode_steps, rng);
+        }
+        state.pending_bos_out = None;
         let sequence = self.step_embedding(input)?;
         let (b, s, _) = sequence.dims3()?;
 
         let input = self.input_linear.forward(&sequence)?;
-        let t_out = self.backbone(&input, text_embeddings, s, state)?;
+        let t_out = self.backbone(&input, text_embeddings, s, state, None)?;
         let t_len = t_out.dim(1usize)?;
-        let t_out = t_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?;
+        let t_out = if t_len == 1 {
+            t_out.reshape((b, self.dim))?
+        } else {
+            t_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?
+        };
 
         self.sample_from(&t_out, b, lsd_decode_steps, rng)
     }
@@ -333,16 +511,36 @@ impl<Q: BackendQ> FlowLM<Q> {
         rng: &mut impl Rng,
         eos_threshold: f32,
     ) -> Result<(Tensor<Q::T, Q::B>, bool)> {
-        let sequence = self.step_embedding(input)?;
-        let (b, s, _) = sequence.dims3()?;
+        let (b, t_out, null_out) = if let StepInput::Bos { batch } = input
+            && text_embeddings.dim(1usize)? == 0
+            && let (Some(t_out), Some(null_out)) =
+                (state.pending_bos_out.take(), null_state.pending_bos_out.take())
+            && t_out.dim(0usize)? == batch
+            && null_out.dim(0usize)? == batch
+        {
+            (batch, t_out, null_out)
+        } else {
+            state.pending_bos_out = None;
+            null_state.pending_bos_out = None;
+            let sequence = self.step_embedding(input)?;
+            let (b, s, _) = sequence.dims3()?;
 
-        let x = self.input_linear.forward(&sequence)?;
-        let t_out = self.backbone(&x, text_embeddings, s, state)?;
-        let t_len = t_out.dim(1usize)?;
-        let t_out = t_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?;
-        let null_out = self.backbone(&x, text_embeddings, s, null_state)?;
-        let null_out =
-            null_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?;
+            let x = self.input_linear.forward(&sequence)?;
+            let t_out = self.backbone(&x, text_embeddings, s, state, None)?;
+            let t_len = t_out.dim(1usize)?;
+            let t_out = if t_len == 1 {
+                t_out.reshape((b, self.dim))?
+            } else {
+                t_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?
+            };
+            let null_out = self.backbone(&x, text_embeddings, s, null_state, None)?;
+            let null_out = if t_len == 1 {
+                null_out.reshape((b, self.dim))?
+            } else {
+                null_out.narrow(1, t_len - 1..t_len)?.contiguous()?.reshape((b, self.dim))?
+            };
+            (b, t_out, null_out)
+        };
         let t_out = t_out.sub(&null_out)?.scale(Q::T::from_f32(cfg_coef))?.add(&null_out)?;
 
         let (latent, eos_logit) = self.sample_from(&t_out, b, lsd_decode_steps, rng)?;

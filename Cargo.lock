@@ -2327,7 +2327,7 @@ checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
 name = "ptts"
-version = "0.4.1"
+version = "0.10.2"
 dependencies = [
  "ebur128",
  "half",
@@ -2335,20 +2335,18 @@ dependencies = [
  "rand 0.9.4",
  "rand_distr",
  "rubato",
- "safetensors",
  "serde",
  "serde_json",
  "symphonia",
  "thiserror 2.0.18",
  "tokenizers",
  "tracing",
- "tracing-subscriber",
  "xn",
 ]
 
 [[package]]
 name = "ptts-ffi"
-version = "0.4.1"
+version = "0.10.2"
 dependencies = [
  "ptts",
  "serde_json",
@@ -4851,9 +4849,9 @@ checksum = "3ae8337f8a065cfc972643663ea4279e04e7256de865aa66fe25cec5fb912d3f"
 
 [[package]]
 name = "xn"
-version = "0.2.11"
+version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f0498e2301d24e347fd391df00eda2d33b2529e9b32e1ba9ce215cfc5f1fd36"
+checksum = "25332be49bbb515c77ceedc1958c921aae733b2d4a4a8893c6387cf68518fe61"
 dependencies = [
  "ash",
  "bindgen_cuda",

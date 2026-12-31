@@ -20,13 +20,14 @@ rand_distr = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
-tracing-subscriber = { workspace = true }
 rubato = { workspace = true, optional = true }
 symphonia = { workspace = true, optional = true }
 tokenizers = { workspace = true, optional = true }
-safetensors = { workspace = true }
 thiserror = { workspace = true }
 half = { workspace = true, optional = true }
+
+[dev-dependencies]
+half = { workspace = true }
 
 [features]
 default = []
@@ -42,4 +43,5 @@ kai = ["xn/kai"]
 # Hugging Face `tokenizers` support in `ptts::tok`.
 hf = ["dep:tokenizers"]
 # Decoding and resampling audio files (`ptts::audio`), for voice cloning.
-audio = ["dep:symphonia", "dep:rubato"]
+audio = ["resample", "dep:symphonia"]
+resample = ["dep:rubato"]

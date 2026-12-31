@@ -1,5 +1,4 @@
-// C interface to Phonon: the Core ML driver on Apple, which the PhononTTS Swift package wraps,
-// and the CPU everywhere else, which android/PhononTTS.kt wraps.
+// CPU C interface to Phonon, called through JNA by android/PhononTTS.kt.
 // Declared by hand: keep it in step with ../src/lib.rs, which documents each call in full.
 #ifndef PTTS_H
 #define PTTS_H
@@ -21,25 +20,31 @@ typedef struct {
     double total_ms;
 } PttsResult;
 
-/// Called with audio as it is decoded, on the thread that called ptts_speak: one frame per call on
-/// Core ML, one or more on the CPU. Return false to stop.
+/// Called with one or more frames on the thread that called ptts_speak. Return false to stop.
 typedef bool (*PttsFrameFn)(const float *pcm, size_t n, void *user);
 
-/// Load a model. On Apple, `dir` is an exported bundle, compiled for this device first if needed
-/// (once per install), and `unit` is PTTS_UNIT_ANE or PTTS_UNIT_CPU. Elsewhere, `dir` is a
-/// checkpoint folder and `unit` is PTTS_UNIT_CPU. `lang` is en, fr, de, es, pt or none. NULL on
-/// failure; then ptts_last_error(NULL), on the same thread, says why. A bundle without voices fails
-/// to load; a checkpoint folder without voices loads, lists none, and speaks in no particular
-/// voice.
+/// Load a checkpoint folder with PTTS_UNIT_CPU. `lang` is en, fr, de, es, pt, ar, hi, ko, pl,
+/// sv, fi, no, it, nl, ja or none. On failure returns NULL; call ptts_last_error(NULL) on
+/// the same thread for details.
 PttsHandle *ptts_new(const char *dir, uint32_t unit, const char *lang);
 bool ptts_speak(PttsHandle *h, const char *text, PttsFrameFn cb, void *user, PttsResult *out);
 /// NUL-separated voice names, ending in a second NUL. Borrowed.
 const char *ptts_voices(const PttsHandle *h);
 bool ptts_set_voice(PttsHandle *h, const char *name);
-/// Normalize text as `lang` (en, fr, de, es, pt or none) from the next ptts_speak on, with no reload.
+/// Add the voice file at `path` (from the voice catalog or Gradium Studio, say) as `name`, replacing
+/// a voice of that name. The file can be anywhere. A file made for another model is refused. The
+/// block ptts_voices returned before is invalid after a success.
+bool ptts_add_voice(PttsHandle *h, const char *name, const char *path);
+/// Normalize text as `lang` (a code ptts_new takes, or none) from the next ptts_speak on, with no reload.
 bool ptts_set_language(PttsHandle *h, const char *lang);
 /// The languages the model was trained for, NUL-separated like ptts_voices. Borrowed.
 const char *ptts_languages(const PttsHandle *h);
+/// Sample at `temperature` from the next ptts_speak on: higher varies more, 0 removes the
+/// randomness. The default is the model's. False for a negative, infinite or NaN temperature.
+bool ptts_set_temperature(PttsHandle *h, float temperature);
+/// Seed the sampling from every ptts_speak on until it is set again: on the same device and model,
+/// the same seed gives the same audio, another seed another take of the same text.
+void ptts_set_seed(PttsHandle *h, uint64_t seed);
 /// The last error on `h`, or the last ptts_new failure on this thread when `h` is NULL.
 const char *ptts_last_error(const PttsHandle *h);
 void ptts_free(PttsHandle *h);

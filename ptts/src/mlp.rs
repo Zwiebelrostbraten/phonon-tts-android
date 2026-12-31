@@ -1,13 +1,45 @@
-use xn::nn::{LayerNorm, Linear, var_builder::Path};
-use xn::{Backend, D, Result, Tensor, WithDTypeF};
+use std::any::Any;
+use xn::nn::{InterleavedLinear, LayerNorm, Linear, var_builder::Path};
+use xn::{Backend, CpuDevice, D, ModuleT, Result, Tensor, WithDTypeF};
 
-fn modulate<T: WithDTypeF, B: Backend>(
-    x: &Tensor<T, B>,
-    shift: &Tensor<T, B>,
-    scale: &Tensor<T, B>,
-) -> Result<Tensor<T, B>> {
-    let one_plus_scale = scale.add_scalar(T::from_f32(1.0))?;
-    x.broadcast_mul(&one_plus_scale)?.broadcast_add(shift)
+/// A linear layer of the flow net, which runs on one row a frame, or one per branch with
+/// guidance: every product reads a whole weight once. In f32 on the CPU the weight is kept in
+/// xn's interleaved layout, which is read as one stream and stays bf16 when the checkpoint
+/// stored it so. Any other dtype or backend keeps the plain layer.
+enum FlowLinear<T: WithDTypeF, B: Backend> {
+    Plain(Linear<T, B>),
+    Interleaved(InterleavedLinear),
+}
+
+impl<T: WithDTypeF, B: Backend> FlowLinear<T, B> {
+    fn load_b(vb: Path<B>, in_features: usize, out_features: usize) -> Result<Self> {
+        // A checked downcast: it succeeds exactly when the layer is f32 on the CPU.
+        let linear: Box<dyn Any> = Box::new(Linear::<T, B>::load_b(vb, in_features, out_features)?);
+        match linear.downcast::<Linear<f32, CpuDevice>>() {
+            Ok(linear) => Ok(Self::Interleaved(InterleavedLinear::new(*linear)?)),
+            Err(linear) => match linear.downcast::<Linear<T, B>>() {
+                Ok(linear) => Ok(Self::Plain(*linear)),
+                Err(_) => xn::bail!("a linear layer changed its type"),
+            },
+        }
+    }
+
+    fn forward(&self, x: &Tensor<T, B>) -> Result<Tensor<T, B>> {
+        let layer = match self {
+            Self::Plain(layer) => return layer.forward(x),
+            Self::Interleaved(layer) => layer,
+        };
+        let Some(x) = (x as &dyn Any).downcast_ref::<Tensor<f32, CpuDevice>>() else {
+            xn::bail!("the flow net was loaded in f32 on the CPU and given another tensor")
+        };
+        let y: Box<dyn Any> = Box::new(layer.forward(x)?);
+        match y.downcast::<Tensor<T, B>>() {
+            Ok(y) => Ok(*y),
+            Err(_) => {
+                xn::bail!("the flow net was loaded in f32 on the CPU and given another tensor")
+            }
+        }
+    }
 }
 
 // ---- TimestepEmbedder ----
@@ -16,8 +48,8 @@ fn modulate<T: WithDTypeF, B: Backend>(
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TimeRmsNorm {
-    /// `x * a / sqrt(mean(x^2) + eps)`, uncentred, as audiocraft (audium, every phonon model)
-    /// computes it. Phonon exports set it in their config.
+    /// `x * a / sqrt(mean(x^2) + eps)`, uncentred, as audiocraft (every phonon model) computes
+    /// it. Phonon exports set it in their config.
     Rms,
     /// `x * a / sqrt(var(x) + eps)`, the variance centred and unbiased, as pocket-tts computes it
     /// (`torch.var`). The default, so pocket-tts checkpoints load unchanged. Before the choice
@@ -86,38 +118,39 @@ impl<T: WithDTypeF, B: Backend> TimestepEmbedder<T, B> {
 
 pub struct ResBlock<T: WithDTypeF, B: Backend> {
     in_ln: LayerNorm<T, B>,
-    mlp_linear1: Linear<T, B>,
-    mlp_linear2: Linear<T, B>,
-    ada_ln_silu_linear: Linear<T, B>,
+    mlp_linear1: FlowLinear<T, B>,
+    mlp_linear2: FlowLinear<T, B>,
+    ada_ln_silu_linear: FlowLinear<T, B>,
 }
 
 impl<T: WithDTypeF, B: Backend> ResBlock<T, B> {
     pub fn load(vb: &Path<B>, channels: usize) -> Result<Self> {
         let in_ln = LayerNorm::load(vb.pp("in_ln"), channels, 1e-6)?;
         let mlp = vb.pp("mlp");
-        let mlp_linear1 = Linear::load_b(mlp.pp("0"), channels, channels)?;
-        let mlp_linear2 = Linear::load_b(mlp.pp("2"), channels, channels)?;
+        let mlp_linear1 = FlowLinear::load_b(mlp.pp("0"), channels, channels)?;
+        let mlp_linear2 = FlowLinear::load_b(mlp.pp("2"), channels, channels)?;
         let ada = vb.pp("adaLN_modulation");
-        let ada_ln_silu_linear = Linear::load_b(ada.pp("1"), channels, 3 * channels)?;
+        let ada_ln_silu_linear = FlowLinear::load_b(ada.pp("1"), channels, 3 * channels)?;
         Ok(Self { in_ln, mlp_linear1, mlp_linear2, ada_ln_silu_linear })
     }
 
+    /// `y_act` is the conditioning after its SiLU, which every block shares.
     #[tracing::instrument(name = "resblock", skip_all)]
-    pub fn forward(&self, x: &Tensor<T, B>, y: &Tensor<T, B>) -> Result<Tensor<T, B>> {
-        let ada = self.ada_ln_silu_linear.forward(&y.silu()?)?;
+    pub fn forward(&self, x: &Tensor<T, B>, y_act: &Tensor<T, B>) -> Result<Tensor<T, B>> {
+        let ada = self.ada_ln_silu_linear.forward(y_act)?;
         let channels = x.dim(xn::D::Minus1)?;
-        let shift_mlp = ada.narrow(ada.rank() - 1, 0..channels)?.contiguous()?;
-        let scale_mlp = ada.narrow(ada.rank() - 1, channels..2 * channels)?.contiguous()?;
-        let gate_mlp = ada.narrow(ada.rank() - 1, 2 * channels..3 * channels)?.contiguous()?;
 
-        // h = modulate(ln(x), shift, scale)
-        let h = self.in_ln.forward(x)?;
-        let h = modulate(&h, &shift_mlp, &scale_mlp)?;
+        // h = modulate(ln(x), shift, scale) without splitting `ada`
+        let h = self.in_ln.forward_modulate(x, &ada)?;
 
         // MLP
         let h = self.mlp_linear1.forward(&h)?;
         let h = h.silu()?;
         let h = self.mlp_linear2.forward(&h)?;
+        if let Some(out) = x.gated_residual(&h, &ada, 2 * channels)? {
+            return Ok(out);
+        }
+        let gate_mlp = ada.narrow(ada.rank() - 1, 2 * channels..3 * channels)?.contiguous()?;
         x.add(&gate_mlp.broadcast_mul(&h)?)
     }
 }
@@ -126,8 +159,8 @@ impl<T: WithDTypeF, B: Backend> ResBlock<T, B> {
 
 pub struct FinalLayer<T: WithDTypeF, B: Backend> {
     norm_final: LayerNorm<T, B>,
-    linear: Linear<T, B>,
-    ada_ln_silu_linear: Linear<T, B>,
+    linear: FlowLinear<T, B>,
+    ada_ln_silu_linear: FlowLinear<T, B>,
 }
 
 impl<T: WithDTypeF, B: Backend> FinalLayer<T, B> {
@@ -135,19 +168,17 @@ impl<T: WithDTypeF, B: Backend> FinalLayer<T, B> {
         let zeros = Tensor::zeros(model_channels, vb.device())?;
         let ones = zeros.add_scalar(T::from_f32(1.0))?;
         let norm_final = LayerNorm::new(ones, zeros, 1e-6)?;
-        let linear = Linear::load_b(vb.pp("linear"), model_channels, out_channels)?;
+        let linear = FlowLinear::load_b(vb.pp("linear"), model_channels, out_channels)?;
         let ada = vb.pp("adaLN_modulation");
-        let ada_ln_silu_linear = Linear::load_b(ada.pp("1"), model_channels, 2 * model_channels)?;
+        let ada_ln_silu_linear =
+            FlowLinear::load_b(ada.pp("1"), model_channels, 2 * model_channels)?;
         Ok(Self { norm_final, linear, ada_ln_silu_linear })
     }
 
-    pub fn forward(&self, x: &Tensor<T, B>, c: &Tensor<T, B>) -> Result<Tensor<T, B>> {
-        let ada = self.ada_ln_silu_linear.forward(&c.silu()?)?;
-        let model_channels = x.dim(D::Minus1)?;
-        let shift = ada.narrow(D::Minus1, 0..model_channels)?.contiguous()?;
-        let scale = ada.narrow(D::Minus1, model_channels..2 * model_channels)?.contiguous()?;
-        let x = self.norm_final.forward(x)?;
-        let x = modulate(&x, &shift, &scale)?;
+    /// `c_act` is the conditioning after its SiLU, as for [`ResBlock::forward`].
+    pub fn forward(&self, x: &Tensor<T, B>, c_act: &Tensor<T, B>) -> Result<Tensor<T, B>> {
+        let ada = self.ada_ln_silu_linear.forward(c_act)?;
+        let x = self.norm_final.forward_modulate(x, &ada)?;
         self.linear.forward(&x)
     }
 }
@@ -156,8 +187,8 @@ impl<T: WithDTypeF, B: Backend> FinalLayer<T, B> {
 
 pub struct SimpleMLPAdaLN<T: WithDTypeF, B: Backend> {
     time_embeds: Vec<TimestepEmbedder<T, B>>,
-    cond_embed: Linear<T, B>,
-    input_proj: Linear<T, B>,
+    cond_embed: FlowLinear<T, B>,
+    input_proj: FlowLinear<T, B>,
     res_blocks: Vec<ResBlock<T, B>>,
     final_layer: FinalLayer<T, B>,
     pub num_time_conds: usize,
@@ -185,8 +216,8 @@ impl<T: WithDTypeF, B: Backend> SimpleMLPAdaLN<T, B> {
             )?);
         }
 
-        let cond_embed = Linear::load_b(vb.pp("cond_embed"), cond_channels, model_channels)?;
-        let input_proj = Linear::load_b(vb.pp("input_proj"), in_channels, model_channels)?;
+        let cond_embed = FlowLinear::load_b(vb.pp("cond_embed"), cond_channels, model_channels)?;
+        let input_proj = FlowLinear::load_b(vb.pp("input_proj"), in_channels, model_channels)?;
         let mut res_blocks = Vec::new();
         for i in 0..num_res_blocks {
             res_blocks.push(ResBlock::load(&vb.pp("res_blocks").pp(i), model_channels)?);
@@ -195,32 +226,43 @@ impl<T: WithDTypeF, B: Backend> SimpleMLPAdaLN<T, B> {
         Ok(Self { time_embeds, cond_embed, input_proj, res_blocks, final_layer, num_time_conds })
     }
 
-    /// Forward pass.
-    /// c: conditioning from AR transformer
-    /// s: start time tensor
-    /// t: target time tensor
-    /// x: input tensor [N, C]
-    #[tracing::instrument(name = "mlp-adaln", skip_all)]
-    pub fn forward(
-        &self,
-        c: &Tensor<T, B>,
-        ts: &[&Tensor<T, B>],
-        x: &Tensor<T, B>,
-    ) -> Result<Tensor<T, B>> {
-        let mut x = self.input_proj.forward(x)?;
+    /// The time conditioning, from one time tensor per time embedding, e.g. the start and
+    /// target times. It depends on nothing else, so a sampler that runs the same times every
+    /// frame computes it once.
+    pub fn time_embedding(&self, ts: &[&Tensor<T, B>]) -> Result<Tensor<T, B>> {
         let mut t_combined = self.time_embeds[0].forward(ts[0])?;
         for (embed, &t_input) in self.time_embeds[1..].iter().zip(ts[1..].iter()) {
             t_combined = t_combined.add(&embed.forward(t_input)?)?;
         }
         let scale = T::from_f32(1.0 / self.num_time_conds as f32);
-        t_combined = t_combined.scale(scale)?;
+        t_combined.scale(scale)
+    }
 
+    /// Forward pass.
+    /// c: conditioning from AR transformer
+    /// t_emb: [`Self::time_embedding`] of the step's times, one row or one per row of `c`, or
+    /// `None` for a head without time conditions
+    /// x: input tensor [N, C]
+    #[tracing::instrument(name = "mlp-adaln", skip_all)]
+    pub fn forward(
+        &self,
+        c: &Tensor<T, B>,
+        t_emb: Option<&Tensor<T, B>>,
+        x: &Tensor<T, B>,
+    ) -> Result<Tensor<T, B>> {
+        let mut x = self.input_proj.forward(x)?;
         let c = self.cond_embed.forward(c)?;
-        let y = t_combined.add(&c)?;
+        // A head without time conditions (drifting, pointwise) is conditioned on `c` alone.
+        let y = match t_emb {
+            None => c,
+            Some(t) if t.dims() == c.dims() => t.add(&c)?,
+            Some(t) => t.broadcast_add(&c)?,
+        };
+        let y_act = y.silu()?;
         for block in &self.res_blocks {
-            x = block.forward(&x, &y)?;
+            x = block.forward(&x, &y_act)?;
         }
-        self.final_layer.forward(&x, &y)
+        self.final_layer.forward(&x, &y_act)
     }
 }
 
@@ -228,6 +270,42 @@ impl<T: WithDTypeF, B: Backend> SimpleMLPAdaLN<T, B> {
 mod tests {
     use super::*;
     use xn::CpuDevice;
+
+    /// A weight file with one linear layer, `[n, k]` and its bias, and the path into it.
+    fn linear_file(name: &str, n: usize, k: usize) -> Path<CpuDevice> {
+        let weight: Vec<f32> = (0..n * k).map(|i| ((i * 37 % 211) as f32 - 105.0) / 64.0).collect();
+        let bias: Vec<f32> = (0..n).map(|i| i as f32 / 8.0).collect();
+        let tensors = std::collections::HashMap::from([
+            ("weight", xn::TypedTensor::F32(Tensor::from_vec(weight, (n, k), &CpuDevice).unwrap())),
+            ("bias", xn::TypedTensor::F32(Tensor::from_vec(bias, n, &CpuDevice).unwrap())),
+        ]);
+        let path = std::env::temp_dir().join(name);
+        xn::safetensors::save_with_data_info(&tensors, None, &path).unwrap();
+        xn::nn::VB::load(&[path], CpuDevice).unwrap().root()
+    }
+
+    #[test]
+    fn flow_linear_is_interleaved_in_f32_on_the_cpu_and_agrees_with_the_plain_layer() {
+        let (n, k) = (40, 24);
+        let vb = linear_file("ptts-flow-linear.safetensors", n, k);
+        let plain = Linear::<f32, CpuDevice>::load_b(vb.clone(), k, n).unwrap();
+        let flow = FlowLinear::<f32, CpuDevice>::load_b(vb.clone(), k, n).unwrap();
+        assert!(matches!(flow, FlowLinear::Interleaved(_)));
+        // One row, as a frame runs it, and two, as guidance does.
+        for m in [1, 2] {
+            let x: Vec<f32> = (0..m * k).map(|i| ((i * 53 % 173) as f32 - 86.0) / 32.0).collect();
+            let x = Tensor::from_vec(x, (m, k), &CpuDevice).unwrap();
+            let want = plain.forward(&x).unwrap().to_vec().unwrap();
+            let got = flow.forward(&x).unwrap();
+            assert_eq!(got.dims(), &[m, n]);
+            for (g, w) in got.to_vec().unwrap().iter().zip(&want) {
+                assert!((g - w).abs() <= 1e-4 * w.abs().max(1.0), "{g} against {w}");
+            }
+        }
+        // Another dtype keeps the plain layer.
+        let other = FlowLinear::<half::bf16, CpuDevice>::load_b(vb, k, n).unwrap();
+        assert!(matches!(other, FlowLinear::Plain(_)));
+    }
 
     #[test]
     fn both_time_norms_follow_their_formulas() {

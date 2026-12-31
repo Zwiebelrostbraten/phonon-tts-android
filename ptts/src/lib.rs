@@ -75,13 +75,15 @@
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
-#[cfg(feature = "audio")]
+#[cfg(feature = "resample")]
 pub mod audio;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod checkpoint;
 pub mod comp;
 mod conditioners;
-mod conv;
+// Public for the graphon crate, which reuses the SEANet encoder; not a stable API.
+#[doc(hidden)]
+pub mod conv;
 mod dummy_quantizer;
 pub mod error;
 pub mod flow_lm;
@@ -93,9 +95,13 @@ pub mod mimi;
 mod mlp;
 pub mod plan;
 pub mod preprocess;
+mod q8;
 mod resample;
 mod rope;
-mod seanet;
+// Public for the graphon crate, as `conv` is; not a stable API.
+#[doc(hidden)]
+pub mod seanet;
+mod step_graph;
 // Not on wasm: `Synth` runs the flow LM and the Mimi decoder on two `std::thread`s, and
 // `wasm32-unknown-unknown` has none -- `spawn` there compiles and then panics. Browser
 // frontends drive `tts_model::TTSModel` directly instead.
@@ -103,6 +109,7 @@ mod seanet;
 // Deliberately `//` and not `///`: an outer doc comment here is concatenated ahead of
 // `synth.rs`'s own `//!` header, whose intra-doc links then resolve in this scope and all
 // come out unresolved.
+pub mod s2s;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod synth;
 #[cfg(feature = "hf")]

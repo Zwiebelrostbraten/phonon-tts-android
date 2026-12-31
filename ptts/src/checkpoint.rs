@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 /// reproducible. Loading it needs the `hub` feature. The browser package keeps a copy in
 /// `ptts-wasm/js/hub.js`, which its tests hold to this one.
 pub const DEFAULT_MODEL: &str =
-    "hf://gradium/phonon-31m-en@8c64b55ec301728e2d1695bfea87a08a267d0c2d";
+    "hf://gradium/phonon-31m-en@92741c5b07d085ff840e26fea8ce43110b87852f";
 
 /// Standard weight filenames, ordered by the requested quantization.
 pub fn weight_candidates(quant: Quant) -> [&'static str; 2] {
@@ -129,7 +129,7 @@ impl Checkpoint {
     /// Add the voices of a JSONL catalog, see [`crate::loader::read_voice_catalog`],
     /// replacing any of the same name.
     pub fn add_voice_catalog(&mut self, path: impl AsRef<Path>) -> Result<()> {
-        let mut voices = std::collections::BTreeMap::new();
+        let mut voices: std::collections::BTreeMap<_, _> = self.voices.drain(..).collect();
         for (name, path) in crate::loader::read_voice_catalog(path.as_ref())? {
             voices.insert(name, path);
         }
@@ -137,8 +137,12 @@ impl Checkpoint {
         Ok(())
     }
 
-    /// Register checkpoint voices, warning if an optional voice is unreadable.
+    /// Register checkpoint voices, warning if an optional voice is unreadable. A checkpoint that
+    /// speaks only its built-in voices takes none, and any voice file beside it is left alone.
     pub fn register_voices(&self, synth: &mut Synth) {
+        if self.config.closed_voices() {
+            return;
+        }
         for (name, path) in &self.voices {
             if let Err(e) = synth.add_voice_file(name, path) {
                 tracing::warn!(voice = %name, error = %e, "skipping voice embedding");
@@ -174,7 +178,9 @@ pub fn legacy_source(config: &str, revision: Option<&str>) -> Result<String> {
     Ok(hub.to_string())
 }
 
-/// Read the checkpoint's config with consistent error classes and context.
+/// Read the checkpoint's config with consistent error classes and context. A checkpoint whose
+/// voices are values of a conditioner gets them as its `voices`, see
+/// [`TTSConfig::with_table_voices`].
 pub fn read_config(path: impl AsRef<Path>) -> Result<TTSConfig> {
     let path = path.as_ref();
     let text = std::fs::read_to_string(path).map_err(|e| match e.kind() {
@@ -183,16 +189,13 @@ pub fn read_config(path: impl AsRef<Path>) -> Result<TTSConfig> {
         }
         _ => Error::Io(e),
     })?;
-    serde_json::from_str(&text)
-        .map_err(|e| Error::InvalidData(format!("cannot parse config {path:?}: {e}")))
+    let config: TTSConfig = serde_json::from_str(&text)
+        .map_err(|e| Error::InvalidData(format!("cannot parse config {path:?}: {e}")))?;
+    Ok(config.with_table_voices())
 }
 
 pub(crate) fn validate_relative_path(path: &str) -> Result<()> {
-    if path.is_empty()
-        || path.contains(['\\', ':'])
-        || path.starts_with('/')
-        || path.split('/').any(|p| p.is_empty() || p == "." || p == "..")
-    {
+    if !crate::loader::is_path_inside(path) {
         return Err(Error::InvalidData(format!(
             "weights path '{path}' must be relative to the checkpoint root"
         )));

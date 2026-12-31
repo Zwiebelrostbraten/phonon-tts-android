@@ -77,7 +77,7 @@ class RepositoryContract(unittest.TestCase):
     def test_critical_sources_and_abi(self):
         for path in ["LICENSE-MIT", "LICENSE-APACHE", "android/build.sh", "android/PhononTTS.kt", "android/tts-engine/gradlew", "android/tts-engine/gradle/wrapper/gradle-wrapper.jar", "ptts/tests/fixtures/config.json", "android/tts-engine/src/androidTest/java/ai/gradium/phonon/tts/EngineTest.kt", "android/tts-engine/src/main/assets/voices-manifest.json"]:
             self.assertTrue((ROOT / path).is_file(), path)
-        self.assertEqual(hashlib.sha256((ROOT / "ptts-ffi/include/ptts.h").read_bytes()).hexdigest(), "0abb870c4f36d02cf7aa44cda54b6167841f0f3c93006cda28af77b19feb41ea")
+        self.assertEqual(hashlib.sha256((ROOT / "ptts-ffi/include/ptts.h").read_bytes()).hexdigest(), "db8fc9675cb24aafc501ba1176ae481ee1699700ad45805f495513972c9720e2")
 
 if __name__ == "__main__":
     unittest.main()

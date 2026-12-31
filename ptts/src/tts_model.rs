@@ -9,7 +9,7 @@ pub use crate::conditioners::{
     ConditionerConfig, ContinuousConditionerConfig, FuserConfig, LutConditionerConfig,
 };
 use crate::flow_lm::{FlowLM, FlowLMConfig, FlowLMState};
-use crate::mimi::{MimiConfig, MimiDecoder, MimiDecoderState, MimiEncoder};
+use crate::mimi::{MimiConfig, MimiDecoder, MimiDecoderState, MimiEncoder, ValidatedMimi};
 use std::collections::HashMap;
 use xn::nn::{Linear, var_builder::Path};
 use xn::{BackendQ, Result, Tensor, Unquantized};
@@ -38,13 +38,21 @@ pub struct SpeakerMimiConfig {
     pub mimi: MimiConfig,
 }
 
+/// A voice built into a checkpoint: the values of the conditioners it is spoken with and, when
+/// the checkpoint takes a voice prompt, the weights tensor holding its prompt.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct VoiceConfig {
     pub name: String,
     #[serde(default)]
     pub conditions: HashMap<String, String>,
-    pub prefix: String,
+    /// The voice prompt's tensor. `None` for a voice with no prompt, see
+    /// [`TTSConfig::table_voices`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
 }
+
+/// The conditioner whose values name the voices of a checkpoint that takes no voice prompt.
+pub const VOICE_CONDITIONER: &str = "voice_name";
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct TTSConfig {
@@ -80,18 +88,46 @@ pub struct TTSConfig {
     pub languages: Vec<String>,
     #[serde(default)]
     pub embeddings_ext: Option<Vec<String>>,
+    #[serde(default)]
+    pub audio_delay: usize,
+}
+
+/// Checked dimensions tied to the config so they cannot outlive an edit to it.
+#[derive(Debug)]
+pub struct ValidatedConfig<'a> {
+    config: &'a TTSConfig,
+    flow: crate::transformer::Attention,
+    pub(crate) mimi: ValidatedMimi<'a>,
+    pub(crate) speaker: ValidatedMimi<'a>,
 }
 
 impl TTSConfig {
+    /// Check the dimensions and frame timing the model requires before opening its weights.
+    pub fn validate(&self) -> Result<ValidatedConfig<'_>> {
+        let flow = &self.flow_lm;
+        let attention = flow.attention().map_err(|e| xn::Error::msg(format!("flow_lm: {e}")))?;
+        if flow.ldim == 0 || flow.ldim != self.mimi.quantizer_dimension {
+            xn::bail!("flow_lm.ldim must be positive and match mimi.quantizer_dimension")
+        }
+        if self.mimi.quantizer_output_dimension != self.mimi.dimension {
+            xn::bail!("mimi.quantizer_output_dimension must match mimi.dimension")
+        }
+        let gelu = self.default_gelu();
+        let mimi = self.mimi.validate(gelu).map_err(|e| xn::Error::msg(format!("mimi: {e}")))?;
+        let speaker = match &self.speaker_mimi {
+            Some(s) => {
+                s.mimi.validate(gelu).map_err(|e| xn::Error::msg(format!("speaker_mimi: {e}")))?
+            }
+            None => mimi,
+        };
+        Ok(ValidatedConfig { config: self, flow: attention, mimi, speaker })
+    }
+
     /// The FFN activation when the config names none: tanh for Pocket TTS checkpoints (no
     /// `model_id`), erf otherwise.
     pub fn default_gelu(&self) -> crate::transformer::Gelu {
         use crate::transformer::Gelu;
         if self.model_id.is_some() { Gelu::Erf } else { Gelu::Tanh }
-    }
-
-    fn mimi_with_gelu(&self, mimi: &MimiConfig) -> MimiConfig {
-        MimiConfig { gelu: Some(mimi.gelu.unwrap_or_else(|| self.default_gelu())), ..mimi.clone() }
     }
 
     pub fn model_ext(&self) -> Option<String> {
@@ -105,6 +141,59 @@ impl TTSConfig {
             Some(s) => &s.mimi,
             None => &self.mimi,
         }
+    }
+
+    /// Whether the checkpoint is prompted with a voice (`speaker_wavs`). A config whose fuser
+    /// does not say what goes in front of the frames is taken to be, as every older one is.
+    pub fn takes_voice_prompt(&self) -> bool {
+        match self.fuser.as_ref().and_then(|f| f.prepend.as_ref()) {
+            Some(prepend) => prepend.iter().any(|p| p == "speaker_wavs"),
+            None => true,
+        }
+    }
+
+    /// The voices of a checkpoint that takes no voice prompt but is conditioned on a
+    /// [`VOICE_CONDITIONER`] table: one for each of the table's values, named by the value, with
+    /// no prompt. The default voice comes first: the table's `default_value` when it is one of
+    /// its values, else the first value listed. Empty for any other checkpoint.
+    pub fn table_voices(&self) -> Vec<VoiceConfig> {
+        if self.takes_voice_prompt() {
+            return vec![];
+        }
+        let lut = self.conditioners.iter().find_map(|c| match c {
+            ConditionerConfig::Lut { name, lut } if name == VOICE_CONDITIONER => Some(lut),
+            _ => None,
+        });
+        let Some(lut) = lut else { return vec![] };
+        let mut values = lut.possible_values.clone().unwrap_or_default();
+        let default = lut.default_value.as_ref().and_then(|d| values.iter().position(|v| v == d));
+        if let Some(i) = default {
+            let value = values.remove(i);
+            values.insert(0, value);
+        }
+        values
+            .into_iter()
+            .map(|value| VoiceConfig {
+                name: value.clone(),
+                conditions: HashMap::from([(VOICE_CONDITIONER.to_string(), value)]),
+                prefix: None,
+            })
+            .collect()
+    }
+
+    /// The config with [`Self::table_voices`] as its `voices`, when it lists none of its own.
+    /// [`crate::checkpoint::read_config`] and [`crate::synth::SynthBuilder::new`] apply it.
+    pub fn with_table_voices(mut self) -> Self {
+        if self.voices.is_empty() {
+            self.voices = self.table_voices();
+        }
+        self
+    }
+
+    /// Whether the checkpoint speaks only the voices its config lists, each with its own
+    /// conditioning, and takes no voice file.
+    pub fn closed_voices(&self) -> bool {
+        self.voices.iter().any(|v| !v.conditions.is_empty())
     }
 
     /// Returns the weight-name prefix used to load the speaker encoder.
@@ -125,6 +214,24 @@ pub struct TTSModel<Q: BackendQ> {
     cfg_null_text_empty: bool,
     speaker_sink: Option<PrefixSink<Q>>,
     text_sink: Option<PrefixSink<Q>>,
+    /// Set by [`Self::move_mimi_to`].
+    mimi_on: Option<MimiOn<Q>>,
+}
+
+/// The device handle Mimi runs on, when not the flow LM's, with the latent denormalization on
+/// it.
+struct MimiOn<Q: BackendQ> {
+    device: Q::B,
+    emb_std: Tensor<Q::T, Q::B>,
+    emb_mean: Tensor<Q::T, Q::B>,
+}
+
+/// A latent on its way from the flow LM to Mimi. With Mimi on a device handle of its own it
+/// crosses through the host, and the decoding side uploads it: an upload from pageable memory
+/// waits for the stream it goes to, and the flow LM must not wait for Mimi's.
+pub enum MimiLatent<Q: BackendQ> {
+    Device(Tensor<Q::T, Q::B>),
+    Host(Vec<Q::T>, Vec<usize>),
 }
 
 #[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
@@ -169,8 +276,20 @@ impl<Q: BackendQ> TTSModel<Q> {
         cfg: &TTSConfig,
         conditions: &HashMap<String, String>,
     ) -> Result<Self> {
-        let flow_lm = FlowLM::load(&vb.pp("flow_lm"), tokenizer, cfg, conditions)?;
-        let mimi = MimiDecoder::load(&vb.pp("mimi"), &cfg.mimi_with_gelu(&cfg.mimi))?;
+        Self::load_validated(vb, tokenizer, &cfg.validate()?, conditions)
+    }
+
+    /// Load after checking the config before reading weights.
+    pub fn load_validated(
+        vb: &Path<Q::B>,
+        tokenizer: Box<dyn crate::Tokenizer + Send + Sync>,
+        checked: &ValidatedConfig<'_>,
+        conditions: &HashMap<String, String>,
+    ) -> Result<Self> {
+        let cfg = checked.config;
+        let flow_lm =
+            FlowLM::load_validated(&vb.pp("flow_lm"), tokenizer, cfg, conditions, checked.flow)?;
+        let mimi = MimiDecoder::load_validated(&vb.pp("mimi"), checked.mimi)?;
         let speaker_proj = crate::loader::load_speaker_proj(vb, cfg)?;
         let (mut speaker_sink, mut text_sink) = (None, None);
         for (name, sink) in cfg.prefix_sinks.iter() {
@@ -196,7 +315,65 @@ impl<Q: BackendQ> TTSModel<Q> {
             cfg_null_text_empty: cfg.cfg_null_text_empty,
             speaker_sink,
             text_sink,
+            mimi_on: None,
         })
+    }
+
+    /// Run the Mimi decoder's transformer and its two widest convolutions in q8_0, quantized
+    /// in process from the loaded weights. The rest of the decoder stays f32. Faster on CPUs
+    /// with fast int8 matmuls, at a small cost in audio fidelity, so it is opt-in. The f32
+    /// weights stay loaded beside the q8_0 copies, so memory use grows. On error nothing is
+    /// changed. CPU only.
+    pub fn quantize_mimi(&mut self) -> Result<()> {
+        self.mimi.quantize_q8()
+    }
+
+    #[cfg_attr(not(feature = "cuda"), allow(dead_code))]
+    pub(crate) fn lsd_decode_steps(&self) -> usize {
+        self.lsd_decode_steps
+    }
+
+    /// Run Mimi from weights in `vb`, on its device rather than the flow LM's.
+    pub fn move_mimi_to(&mut self, vb: &Path<Q::B>, cfg: &TTSConfig) -> Result<()> {
+        self.move_mimi_validated(vb, cfg.mimi.validate(cfg.default_gelu())?, cfg.flow_lm.ldim)
+    }
+
+    pub(crate) fn move_mimi_validated(
+        &mut self,
+        vb: &Path<Q::B>,
+        mimi: ValidatedMimi<'_>,
+        ldim: usize,
+    ) -> Result<()> {
+        self.mimi = MimiDecoder::load_validated(&vb.pp("mimi"), mimi)?;
+        let emb_std = vb.tensor("flow_lm.emb_std", (ldim,))?;
+        let emb_mean = vb.tensor("flow_lm.emb_mean", (ldim,))?;
+        self.mimi_on = Some(MimiOn { device: vb.device().clone(), emb_std, emb_mean });
+        Ok(())
+    }
+
+    /// The device Mimi runs on.
+    pub fn mimi_device(&self) -> &Q::B {
+        match &self.mimi_on {
+            Some(on) => &on.device,
+            None => self.device(),
+        }
+    }
+
+    /// A latent from [`Self::generate_step`], to hand to the thread that decodes it, which
+    /// takes it with [`Self::mimi_latent`].
+    pub fn latent_for_mimi(&self, latent: &Tensor<Q::T, Q::B>) -> Result<MimiLatent<Q>> {
+        match &self.mimi_on {
+            None => Ok(MimiLatent::Device(latent.clone())),
+            Some(_) => Ok(MimiLatent::Host(latent.to_vec()?, latent.dims().to_vec())),
+        }
+    }
+
+    /// The latent, on the device [`Self::decode_latent`] wants it on.
+    pub fn mimi_latent(&self, latent: MimiLatent<Q>) -> Result<Tensor<Q::T, Q::B>> {
+        match latent {
+            MimiLatent::Device(latent) => Ok(latent),
+            MimiLatent::Host(data, dims) => Tensor::from_vec(data, dims, self.mimi_device()),
+        }
     }
 
     pub fn with_eos_threshold(mut self, eos_threshold: f32) -> Self {
@@ -236,6 +413,18 @@ impl<Q: BackendQ> TTSModel<Q> {
         Ok(())
     }
 
+    /// As [`Self::prompt_text`], folding the first frame's BOS position into the same batched
+    /// prefill pass so the first [`Self::generate_step`] (`StepInput::Bos`) skips a full
+    /// single-row pass over the transformer weights.
+    pub fn prompt_text_and_bos(&self, state: &mut TTSState<Q>, text_tokens: &[u32]) -> Result<()> {
+        let text_embeddings = self.flow_lm.conditioner.embed_tokens(text_tokens)?;
+        let text_embeddings = match &self.text_sink {
+            Some(sink) => Tensor::cat(&[sink.token(!text_tokens.is_empty()), &text_embeddings], 1)?,
+            None => text_embeddings,
+        };
+        self.flow_lm.prompt_text_and_bos(&text_embeddings, &mut state.flow_lm_state)
+    }
+
     /// The CFG null branch's text: nothing with `cfg_null_text_empty`, as training's packed
     /// prefix gives for a dropped transcript, else the text conditioner's learnt padding row.
     pub fn prompt_text_null(&self, state: &mut TTSState<Q>) -> Result<()> {
@@ -255,6 +444,21 @@ impl<Q: BackendQ> TTSModel<Q> {
         let empty_latents = Tensor::zeros((1, 0, self.flow_lm.ldim), dev)?;
         self.run_backbone_and_increment(state, empty_text, &empty_latents)?;
         Ok(())
+    }
+
+    /// As [`Self::prompt_text_null`], folding the first frame's BOS position into the prefill.
+    pub fn prompt_text_null_and_bos(&self, state: &mut TTSState<Q>) -> Result<()> {
+        if let Some(sink) = &self.text_sink {
+            return self.flow_lm.prompt_text_and_bos(sink.token(false), &mut state.flow_lm_state);
+        }
+        if self.cfg_null_text_empty {
+            return self.flow_lm.prompt_text_and_bos(&self.empty_text()?, &mut state.flow_lm_state);
+        }
+        let empty_text = match self.flow_lm.conditioner.learnt_padding() {
+            None => xn::bail!("Model does not support null text prompt"),
+            Some(p) => p,
+        };
+        self.flow_lm.prompt_text_and_bos(empty_text, &mut state.flow_lm_state)
     }
 
     /// Positions [`Self::prompt_audio`] fills for a `frames`-long voice prompt.
@@ -357,8 +561,11 @@ impl<Q: BackendQ> TTSModel<Q> {
         latent: &Tensor<Q::T, Q::B>,
         mimi_state: &mut MimiDecoderState<f32, Q::B>,
     ) -> Result<Tensor<f32, Q::B>> {
-        let denorm =
-            latent.broadcast_mul(&self.flow_lm.emb_std)?.broadcast_add(&self.flow_lm.emb_mean)?;
+        let (std, mean) = match &self.mimi_on {
+            Some(on) => (&on.emb_std, &on.emb_mean),
+            None => (&self.flow_lm.emb_std, &self.flow_lm.emb_mean),
+        };
+        let denorm = latent.broadcast_mul(std)?.broadcast_add(mean)?;
 
         // [B, T, C] -> [B, C, T]
         let transposed = denorm.transpose(1, 2)?.contiguous()?;
@@ -385,8 +592,13 @@ impl<Q: BackendQ> TTSModel<Q> {
         text_embeddings: &Tensor<Q::T, Q::B>,
         backbone_input_latents: &Tensor<Q::T, Q::B>,
     ) -> Result<()> {
-        let input = self.flow_lm.input_linear.forward(backbone_input_latents)?;
-        let input = Tensor::cat(&[text_embeddings, &input], 1)?;
+        state.flow_lm_state.pending_bos_out = None;
+        let input = if backbone_input_latents.dim(1usize)? == 0 {
+            text_embeddings.clone()
+        } else {
+            let lat = self.flow_lm.input_linear.forward(backbone_input_latents)?;
+            Tensor::cat(&[text_embeddings, &lat], 1)?
+        };
         let _out =
             self.flow_lm.transformer.forward(&input, &mut state.flow_lm_state.transformer_state)?;
         Ok(())
@@ -398,7 +610,7 @@ impl<Q: BackendQ> TTSModel<Q> {
 
     /// The empty text prefix a step with no new tokens is conditioned on.
     fn empty_text(&self) -> Result<Tensor<Q::T, Q::B>> {
-        Tensor::zeros((1, 0, self.flow_lm.conditioner.dim), self.device())
+        Tensor::zeros((1, 0, self.flow_lm.conditioner.output_dim), self.device())
     }
 }
 
@@ -413,8 +625,15 @@ impl<Q: BackendQ> MimiEnc<Q> {
     /// voice embedding on their own, and conditioning on them makes the model babble or stop
     /// at once with no other symptom, so a missing weight is better caught here.
     pub fn load(vb: &Path<Q::B>, cfg: &TTSConfig) -> Result<Self> {
-        let mimi_cfg = cfg.mimi_with_gelu(cfg.speaker_mimi_cfg());
-        let mimi = MimiEncoder::load(&vb.pp(cfg.speaker_mimi_prefix()), &mimi_cfg)?;
+        Self::load_validated(vb, cfg, cfg.speaker_mimi_cfg().validate(cfg.default_gelu())?)
+    }
+
+    pub(crate) fn load_validated(
+        vb: &Path<Q::B>,
+        cfg: &TTSConfig,
+        speaker: ValidatedMimi<'_>,
+    ) -> Result<Self> {
+        let mimi = MimiEncoder::load_validated(&vb.pp(cfg.speaker_mimi_prefix()), speaker)?;
         if !vb.contains(crate::loader::SPEAKER_PROJ_WEIGHT) {
             xn::bail!(
                 "checkpoint has a speaker encoder under `{}` but no speaker projection \
@@ -427,7 +646,7 @@ impl<Q: BackendQ> MimiEnc<Q> {
         }
         let weights = vb.tensor(
             crate::loader::SPEAKER_PROJ_WEIGHT,
-            (cfg.flow_lm.d_model, mimi_cfg.dimension),
+            (cfg.flow_lm.d_model, cfg.speaker_mimi_cfg().encoder_latent_dim()),
         )?;
         Ok(Self { speaker_proj: Linear::new(weights), mimi })
     }
@@ -447,7 +666,7 @@ pub const MAX_TOKENS_PER_CHUNK: usize = 50;
 /// Split text into sentence-aligned chunks that fit within a token budget.
 ///
 /// This mirrors the Python `split_into_best_sentences` function: it prepares the text,
-/// tokenizes it, finds sentence boundaries (after `.`, `!`, `...`, `?` tokens), then
+/// tokenizes it, finds sentence boundaries (after the tokens of [`SENTENCE_ENDS`]), then
 /// greedily groups sentences into chunks of at most `max_tokens` tokens each.
 pub fn split_into_best_sentences(
     tokenizer: &dyn crate::Tokenizer,
@@ -459,18 +678,26 @@ pub fn split_into_best_sentences(
     let prepared = prepared.trim().to_string();
     let tokens = tokenizer.encode(&prepared)?;
 
-    // Get end-of-sentence token ids by tokenizing ".!...?" and skipping the first token
-    // (the first token includes the leading space marker from sentencepiece).
-    let eos_marker_tokens = tokenizer.encode(".!...?")?;
-    let eos_tokens =
-        if eos_marker_tokens.len() > 1 { &eos_marker_tokens[1..] } else { &eos_marker_tokens[..] };
+    // A token ends a sentence when its piece is one of the marks, which the tokenizers keep as
+    // pieces of their own, and which a tokenizer without a piece for a mark never produces.
+    let mut pieces = std::collections::HashMap::new();
+    let mut is_eos = |token: u32| -> Result<bool> {
+        Ok(match pieces.get(&token) {
+            Some(&eos) => eos,
+            None => {
+                let eos = SENTENCE_ENDS.contains(&tokenizer.decode(&[token])?.trim());
+                pieces.insert(token, eos);
+                eos
+            }
+        })
+    };
 
     // Find sentence boundary indices: positions where a non-EOS token follows one or more EOS tokens.
     let mut sentence_boundaries = vec![0usize];
     let mut prev_was_eos = false;
 
     for (idx, &token) in tokens.iter().enumerate() {
-        if eos_tokens.contains(&token) {
+        if is_eos(token)? {
             prev_was_eos = true;
         } else {
             if prev_was_eos {
@@ -519,7 +746,26 @@ pub fn split_into_best_sentences(
     Ok(chunks)
 }
 
-/// Prepare text for generation: capitalize, add punctuation, pad short text.
+/// The marks a sentence ends with: `.`, `!`, `...` and `?`, then `。`, `！` and `？` in Japanese
+/// and Chinese, the danda in Hindi and the question mark in Arabic.
+pub const SENTENCE_ENDS: &[&str] = &[".", "!", "...", "?", "。", "！", "？", "।", "؟"];
+
+/// The full stop of the script `c` is written in: `。` after kana and ideographs, the danda after
+/// Devanagari, `.` otherwise.
+fn full_stop(c: char) -> char {
+    match c as u32 {
+        0x0900..=0x097F => '।',
+        0x3040..=0x30FF
+        | 0x3400..=0x9FFF
+        | 0xF900..=0xFAFF
+        | 0xFF66..=0xFF9F
+        | 0x20000..=0x2FA1F => '。',
+        _ => '.',
+    }
+}
+
+/// Prepare text for generation: collapse whitespace, capitalize and end with punctuation. Also
+/// returns how many frames to generate after end of speech, more for short text.
 pub fn prepare_text_prompt(text: &str) -> (String, usize) {
     let text = text.trim().to_string();
     if text.is_empty() {
@@ -534,8 +780,13 @@ pub fn prepare_text_prompt(text: &str) -> (String, usize) {
     if let Some(first) = chars.next() {
         text = first.to_uppercase().to_string() + chars.as_str();
     }
-    if text.chars().last().is_some_and(|c| c.is_alphanumeric()) {
-        text.push('.');
+    if let Some(last) = text.chars().last().filter(|c| c.is_alphanumeric()) {
+        let stop = full_stop(last);
+        // Text spaced one character at a time, as Japanese is, keeps its `。` spaced too.
+        if stop == '。' && text.chars().rev().nth(1) == Some(' ') {
+            text.push(' ');
+        }
+        text.push(stop);
     }
     (text, frames_after_eos)
 }
@@ -567,6 +818,14 @@ mod tests {
             // Line breaks, CRLF included, and runs of spaces become one space.
             ("one\r\ntwo   three\nfour five", "One two three four five.", 1),
             ("éclair au chocolat", "Éclair au chocolat.", 3),
+            // The full stop of the script the text ends in.
+            ("で す", "で す 。", 3),
+            ("你好", "你好。", 3),
+            ("ｶﾀｶﾅ", "ｶﾀｶﾅ。", 3),
+            ("𠀋", "𠀋。", 3),
+            ("नमस्ते", "नमस्ते।", 3),
+            ("안녕하세요", "안녕하세요.", 3),
+            ("です。", "です。", 3),
         ];
         for &(input, text, frames) in cases {
             assert_eq!(prepare_text_prompt(input), (text.to_string(), frames), "{input:?}");
@@ -574,7 +833,7 @@ mod tests {
     }
 
     #[test]
-    fn prefix_sinks_read_audium_conditioner_names() {
+    fn prefix_sinks_read_phonon_conditioner_names() {
         let mut json = serde_json::to_value(crate::test_config()).unwrap();
         assert!(json.get("prefix_sinks").is_none(), "no sinks, no key");
         json["prefix_sinks"] = serde_json::json!({
@@ -623,24 +882,131 @@ mod tests {
         let pocket = crate::test_config();
         assert!(pocket.model_id.is_none() && pocket.flow_lm.gelu.is_none());
         assert_eq!(pocket.default_gelu(), Gelu::Tanh);
-        assert_eq!(pocket.mimi_with_gelu(&pocket.mimi).gelu, Some(Gelu::Tanh));
+        assert_eq!(pocket.validate().unwrap().mimi.gelu, Gelu::Tanh);
 
-        // An audium export without the key (written before it existed) was trained with erf.
+        // A phonon export without the key (written before it existed) was trained with erf.
         let mut json = serde_json::to_value(crate::test_config()).unwrap();
         let id = serde_json::json!({"sig": "78217628", "epoch": 200});
         json.as_object_mut().unwrap().insert("model_id".into(), id);
-        let audium: TTSConfig = serde_json::from_value(json.clone()).unwrap();
-        assert_eq!(audium.default_gelu(), Gelu::Erf);
-        assert_eq!(audium.mimi_with_gelu(&audium.mimi).gelu, Some(Gelu::Erf));
+        let phonon: TTSConfig = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(phonon.default_gelu(), Gelu::Erf);
+        assert_eq!(phonon.validate().unwrap().mimi.gelu, Gelu::Erf);
 
         // A key in the config wins either way, and round-trips.
         json["flow_lm"]["gelu"] = serde_json::json!("tanh");
         json["mimi"]["gelu"] = serde_json::json!("tanh");
         let named: TTSConfig = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(named.flow_lm.gelu, Some(Gelu::Tanh));
-        assert_eq!(named.mimi_with_gelu(&named.mimi).gelu, Some(Gelu::Tanh));
+        assert_eq!(named.validate().unwrap().mimi.gelu, Gelu::Tanh);
         assert_eq!(serde_json::to_value(&named).unwrap()["mimi"]["gelu"], "tanh");
         assert_eq!(Gelu::default(), Gelu::Erf);
+    }
+
+    #[test]
+    fn invalid_model_dimensions_and_timing_fail_validation() {
+        let check = |change: fn(&mut TTSConfig), field: &str| {
+            let mut cfg = crate::test_config();
+            change(&mut cfg);
+            let err = cfg.validate().unwrap_err().to_string();
+            assert!(err.contains(field), "{err}");
+        };
+        check(|c| c.flow_lm.d_model = 0, "d_model");
+        check(|c| c.flow_lm.num_heads = 0, "flow_lm");
+        check(|c| c.flow_lm.num_kv_heads = Some(3), "key/value heads");
+        check(|c| c.flow_lm.attn_dim = Some(48), "even head");
+        check(|c| c.flow_lm.ldim += 1, "quantizer_dimension");
+        check(|c| c.mimi.quantizer_output_dimension += 1, "quantizer_output_dimension");
+        check(|c| c.mimi.sample_rate = 0, "sample_rate");
+        check(|c| c.mimi.frame_rate = f64::NAN, "frame_rate");
+        check(|c| c.mimi.frame_rate = 0.0, "frame_rate");
+        check(|c| c.mimi.frame_rate = 13.0, "frame_rate");
+        check(|c| c.mimi.frame_rate = 400.0, "frame_rate");
+        check(|c| c.mimi.ratios = vec![0], "ratios");
+        check(|c| c.mimi.ratios = vec![usize::MAX, 2], "overflow");
+        check(|c| c.mimi.ratios = vec![1; usize::BITS as usize], "channel width");
+        check(|c| c.mimi.transformer_context = 0, "transformer_context");
+        check(|c| c.mimi.transformer_num_heads = 3, "attention heads");
+        check(
+            |c| {
+                let mut mimi = c.mimi.clone();
+                mimi.frame_rate = -1.0;
+                c.speaker_mimi = Some(SpeakerMimiConfig { prefix: "speaker".into(), mimi });
+            },
+            "speaker_mimi",
+        );
+    }
+
+    #[test]
+    fn architecture_keys_default_to_the_released_model() {
+        use crate::flow_lm::FlowType;
+        use serde_json::json;
+        let cfg = crate::test_config();
+        let f = &cfg.flow_lm;
+        assert_eq!(
+            (f.flow_type, f.z_dim, f.attn_dim, f.num_kv_heads),
+            (FlowType::Lsd, None, None, None)
+        );
+        assert_eq!(cfg.mimi.encoder_latent_dim(), cfg.mimi.dimension);
+
+        let mut json = serde_json::to_value(&cfg).unwrap();
+        json["flow_lm"]["flow_type"] = json!("pointwise");
+        json["flow_lm"]["z_dim"] = json!(64);
+        json["flow_lm"]["attn_dim"] = json!(192);
+        json["flow_lm"]["num_kv_heads"] = json!(1);
+        json["mimi"]["inner_dim"] = json!(32);
+        let small: TTSConfig = serde_json::from_value(json.clone()).unwrap();
+        small.validate().unwrap();
+        let f = &small.flow_lm;
+        let keys = (f.flow_type, f.z_dim, f.attn_dim, f.num_kv_heads);
+        assert_eq!(keys, (FlowType::Pointwise, Some(64), Some(192), Some(1)));
+        assert_eq!(small.mimi.encoder_latent_dim(), 32);
+        assert_eq!(serde_json::to_value(&small).unwrap(), json);
+        assert_eq!(
+            serde_json::from_value::<FlowType>(json!("drifting")).unwrap(),
+            FlowType::Drifting
+        );
+    }
+
+    #[test]
+    fn a_voice_table_without_a_voice_prompt_gives_the_voices() {
+        use serde_json::json;
+        let mut json = serde_json::to_value(crate::test_config()).unwrap();
+        let fields = json.as_object_mut().unwrap();
+        fields.insert(
+            "conditioners".into(),
+            serde_json::json!([{"type": "lut", "name": "voice_name", "lut": {
+                "n_bins": 3, "dim": 8, "tokenizer": "noop", "default_value": "",
+                "possible_values": ["a.x", "b.x", "c.x"],
+            }}]),
+        );
+        let fuser = |prepend: serde_json::Value| json!({"sum": ["voice_name"], "prepend": prepend});
+        let with = |json: &serde_json::Value, key: &str, value: serde_json::Value| {
+            let mut json = json.clone();
+            json[key] = value;
+            serde_json::from_value::<TTSConfig>(json).unwrap().with_table_voices()
+        };
+        let names = |cfg: &TTSConfig| cfg.voices.iter().map(|v| v.name.clone()).collect::<Vec<_>>();
+
+        // A voice prompt, or a fuser that does not say, takes voice files as before.
+        let prompted =
+            with(&json, "fuser", fuser(json!(["transcript_in_segment", "speaker_wavs"])));
+        assert!(prompted.voices.is_empty() && !prompted.closed_voices());
+        assert!(with(&json, "fuser", json!({"sum": ["voice_name"]})).voices.is_empty());
+
+        let cfg = with(&json, "fuser", fuser(json!(["transcript_in_segment"])));
+        assert_eq!(names(&cfg), ["a.x", "b.x", "c.x"], "an empty default is the first value");
+        assert!(cfg.closed_voices());
+        assert_eq!(cfg.voices[1].conditions["voice_name"], "b.x");
+        assert!(cfg.voices.iter().all(|v| v.prefix.is_none()));
+
+        json["fuser"] = fuser(json!(["transcript_in_segment"]));
+        json["conditioners"][0]["lut"]["default_value"] = json!("c.x");
+        let cfg = serde_json::from_value::<TTSConfig>(json.clone()).unwrap().with_table_voices();
+        assert_eq!(names(&cfg), ["c.x", "a.x", "b.x"], "a default it lists comes first");
+        // A config that lists its voices keeps them.
+        let listed = with(&json, "voices", json!([{"name": "v", "prefix": "voices.0"}]));
+        assert_eq!(names(&listed), ["v"]);
+        assert_eq!(listed.voices[0].prefix.as_deref(), Some("voices.0"));
     }
 
     #[test]
