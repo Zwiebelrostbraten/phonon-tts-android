@@ -109,4 +109,9 @@
     <string name="preview_pitch">Hauteur: %d%%</string>
   <string name="model_with_voices">Télécharger le modèle et les voix</string>
   <string name="voices_incomplete">Modèle installé. Voix manquantes (%1$s). Réessayez dans Voix.</string>
+    <string name="update_title">Mise à jour disponible</string>
+    <string name="update_message">Phonon %1$s est disponible sur GitHub.</string>
+    <string name="update_open">Voir la version</string>
+    <string name="update_skip">Ignorer cette version</string>
+    <string name="update_later">Plus tard</string>
 </resources>

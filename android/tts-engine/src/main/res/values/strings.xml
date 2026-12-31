@@ -109,4 +109,9 @@
     <string name="preview_pitch">Pitch: %d%%</string>
   <string name="model_with_voices">Download model and voices</string>
   <string name="voices_incomplete">Model installed. Missing voices (%1$s). Retry under Voice.</string>
+    <string name="update_title">Update available</string>
+    <string name="update_message">Phonon %1$s is available on GitHub.</string>
+    <string name="update_open">View release</string>
+    <string name="update_skip">Skip version</string>
+    <string name="update_later">Later</string>
 </resources>

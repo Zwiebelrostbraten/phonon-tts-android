@@ -94,6 +94,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else if (dark) SageDark else SageLight
     MaterialTheme(colorScheme = colors, typography = Typography(), shapes = Shapes()) {
+        ReleaseCheck()
         var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
         var modelSheet by rememberSaveable { mutableStateOf(ModelSheet.Closed) }
         var searchQuery by rememberSaveable { mutableStateOf("") }
