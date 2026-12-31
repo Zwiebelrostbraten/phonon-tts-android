@@ -61,6 +61,14 @@ Optional [public Gradium voices](https://huggingface.co/gradium/phonon-voices) a
 
 Use the download action beside the selected voice to fetch that language’s pack once. Packs are shared across matching models; activation may also keep checkpoint-local copies. The APK contains names, hashes and attribution only, **no voice embeddings**, including German. The default voice arrives with the model. Existing German voice files and preferences are preserved by updates.
 
+## Pronunciation and numbers
+
+Open **Pronunciation** and choose the **speech language**, independently of the interface. Add an RE2 regular expression, a replacement and a sample. For example, `\bCPU\b` → `C P U` or `Part ([0-9]+)` → `component $1`. The preview shows the rule being edited. Empty replacements remove matching text. Disable, reorder or delete saved rules at any time. RE2 does not support lookaround or backreferences in patterns. Rules stay on this device. The example is not saved.
+
+For each original sentence, enabled rules run from top to bottom before built-in number handling. A rule cannot cross sentence boundaries. A completely removed sentence is silent. Sentence positions still refer to the original text. The editor limits rule count (100 per language), pattern length (512) and replacement length (1024); processing stops on excessive expansion or too many matches.
+
+The engine expands common metric and electrical measurements, speeds, temperatures, storage, percentages, decimal digits and halves/quarters before units. For example, `1,5 km` becomes `1 Komma fünf Kilometer` in German. `1m 39s` is a duration; `1m` alone is a length. Four-digit-year slash dates use localized calendar names. A regionless English request leaves ambiguous dates like `03/04/2026` alone; explicit US and UK regions use their respective order. These are pronunciation aids, not a general math parser. Model behavior still varies by language.
+
 ## Privacy
 
 Speech text and generated audio are processed on device. Model and voice downloads connect to Hugging Face and allowed CDNs; synthesis works offline after installation. The app has no additional telemetry code.

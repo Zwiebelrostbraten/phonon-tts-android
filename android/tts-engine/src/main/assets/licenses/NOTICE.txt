@@ -5,6 +5,8 @@ Not an official Gradium release. Runtime based on Gradium xn-ptts v0.10.2.
 Model search, language hints and additional catalogs adapted from Shriman Keshri’s fork:
 https://github.com/shrimansoft/phonon-tts-android/tree/5cf79dc (MIT OR Apache-2.0).
 
+RE2/J 1.8: https://github.com/google/re2j (see RE2J-LICENSE.txt).
+
 Sonic by Bill Cox, Apache-2.0.
 Source: https://github.com/waywardgeek/sonic
 Pinned commit: b93885dcb70aae50c6f76b0fe4e0868f029a077e

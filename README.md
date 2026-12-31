@@ -22,7 +22,9 @@ Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-pt
 
 **Distribution status:** The download link provides the signed **Phonon TTS Community 1.1.0** APK, with a new application ID (`io.github.zwiebelrostbraten.phonontts`), distinct artwork and a dedicated Community release key. It installs alongside the earlier Phonon TTS app; earlier app data is not migrated. Source builds remain unsigned by default. It is not yet listed on F-Droid; see [distribution and signing](docs/f-droid.md).
 
-## Features in the 1.2.2 source tree
+## Features in the 1.3.0 source tree
+
+- Edit and preview pronunciation rules separately for each speech language. Read common measurements, decimals and dates with local formatting.
 
 - Search 17 checkpoints across 15 speech languages, see device-language matches and add models alongside installed ones.
 - Automatically prefer a specialist for each language or switch to independent manual defaults. Previewing a model does not change routing.

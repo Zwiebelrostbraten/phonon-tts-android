@@ -11,12 +11,12 @@ locales = ['en', 'de', 'fr', 'es', 'pt']
 sets = {}
 for lang in locales:
     path = res / ('values' if lang == 'en' else f'values-{lang}') / 'strings.xml'
-    elements = ET.parse(path).getroot().findall('string')
+    elements = ET.parse(path).getroot().findall('string') + ET.parse(path.with_name('pronunciation.xml')).getroot().findall('string')
     strings = {e.attrib['name']: ''.join(e.itertext()) for e in elements}
     assert len(strings) == len(elements), f'Duplicate key in {lang}'
     sets[lang] = strings
 base = sets['en']
-assert all(strings['about_fork'].startswith('1.2.2 · ') for strings in sets.values())
+assert all(strings['about_fork'].startswith('1.3.0 · ') for strings in sets.values())
 assert len(base) >= 96 and 'prefer_language' not in base
 pattern = r'%(?:\d+\$)?[\d.]*[a-zA-Z%]'
 for lang, strings in sets.items():
