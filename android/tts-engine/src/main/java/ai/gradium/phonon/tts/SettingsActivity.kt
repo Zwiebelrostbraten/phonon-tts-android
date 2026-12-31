@@ -3,6 +3,7 @@ package ai.gradium.phonon.tts
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import android.provider.DocumentsContract
@@ -61,6 +62,8 @@ class SettingsActivity : ComponentActivity() {
                 selectVoice = { index -> ui.voices.getOrNull(index)?.let { BundledVoices.select(this, it.first, it.second) }; ui = ui.copy(selectedVoice = index, sample = Samples.text[ui.voices.getOrNull(index)?.first] ?: ui.sample) },
                 editSample = { ui = ui.copy(sample = it) },
                 changeRate = { ui = ui.copy(rate = it) },
+                changePitch = { ui = ui.copy(pitch = it) },
+                useAndroidProsody = { ui = ui.copy(systemProsody = it); refreshProsody() },
                 editToken = { ui = ui.copy(token = it) },
                 saveToken = { saveToken() }, deleteToken = {
                     try { tokenStore.delete(); ui = ui.copy(token = ""); updateTokenStatus() }
@@ -135,7 +138,9 @@ class SettingsActivity : ComponentActivity() {
             return
         }
         val requestedText = ui.sample
+        refreshProsody()
         val requestedRate = ui.rate / 100f
+        val requestedPitch = ui.pitch / 100f
         val requestedVoice = ui.voices.getOrNull(ui.selectedVoice)
         val requestedModel = shownModel
         val request: () -> Unit = {
@@ -143,6 +148,7 @@ class SettingsActivity : ComponentActivity() {
             if (previewReady && engine != null && requestedModel === shownModel && !busy()) {
                 requestedVoice?.let { choice -> engine.voices?.firstOrNull { it.name == Routing.voice(requestedModel?.id ?: "",choice.first, choice.second) }?.let { engine.language = it.locale; engine.voice = it } }
                 engine.setSpeechRate(requestedRate)
+                engine.setPitch(requestedPitch)
                 if (engine.speak(requestedText, TextToSpeech.QUEUE_FLUSH, null, "preview") == TextToSpeech.SUCCESS) ui = ui.copy(speaking = true)
             }
         }
@@ -223,7 +229,15 @@ class SettingsActivity : ComponentActivity() {
             failedCatalogId = if (localError == null) InstallService.failedCatalogId else null,
             speaking = ui.speaking && preview?.isSpeaking == true)
     }
-    override fun onResume() { super.onResume(); resumed = true; handler.post(poll) }
+    private fun refreshProsody() {
+        if (!ui.systemProsody) return
+        fun setting(key: String, max: Int) = try {
+            Settings.Secure.getInt(contentResolver, key, 100).takeIf { it > 0 }?.coerceIn(50, max) ?: 100
+        } catch (_: SecurityException) { 100 }
+        ui = ui.copy(rate = setting(Settings.Secure.TTS_DEFAULT_RATE, 300),
+            pitch = setting(Settings.Secure.TTS_DEFAULT_PITCH, 200))
+    }
+    override fun onResume() { super.onResume(); refreshProsody(); resumed = true; handler.post(poll) }
     override fun onPause() { resumed = false; handler.removeCallbacksAndMessages(null); stopPreview(); previewGeneration++; preview?.shutdown(); preview = null; previewReady = false; ui = ui.copy(token = ""); super.onPause() }
     override fun onDestroy() { resumed = false; handler.removeCallbacksAndMessages(null); replacement.cancel(); pendingPreview = null; preview?.stop(); preview?.shutdown(); super.onDestroy() }
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

@@ -43,7 +43,7 @@ internal data class SettingsUiState(
     val selectedModel: Int = 0,
     val packLabel: String = "", val packReady: Boolean = false,
     val voices: List<Pair<String, String>> = emptyList(), val selectedVoice: Int = 0,
-    val sample: String = "", val rate: Int = 100, val speaking: Boolean = false,
+    val sample: String = "", val rate: Int = 100, val pitch: Int = 100, val systemProsody: Boolean = true, val speaking: Boolean = false,
     val previewError: String = "", val token: String = "", val tokenStatus: String = "", val hasSavedToken: Boolean = false,
     val confirmReplacement: Boolean = false, val licenseText: String? = null,
     val automatic: Boolean = true, val languages: List<LanguageChoice> = emptyList(), val failedCatalogId: String? = null
@@ -53,7 +53,7 @@ internal data class SettingsActions(
     val downloadPack: () -> Unit,
     val selectInstalled: (String) -> Unit,
     val selectModel: (Int) -> Unit, val selectVoice: (Int) -> Unit,
-    val editSample: (String) -> Unit, val changeRate: (Int) -> Unit,
+    val editSample: (String) -> Unit, val changeRate: (Int) -> Unit, val changePitch: (Int) -> Unit, val useAndroidProsody: (Boolean) -> Unit,
     val editToken: (String) -> Unit, val saveToken: () -> Unit, val deleteToken: () -> Unit,
     val download: () -> Unit, val importModel: () -> Unit, val cancelInstall: () -> Unit,
     val preview: () -> Unit, val stopPreview: () -> Unit, val terms: () -> Unit,
@@ -221,10 +221,19 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                     else TextButton(onClick = actions.downloadPack, enabled = !state.busy) { Text(state.packLabel) }
                                 }
                                 OutlinedTextField(value = state.sample, onValueChange = actions.editSample, label = { Text(stringResource(R.string.sample_text)) }, modifier = Modifier.fillMaxWidth().testTag("sample_text_input"), minLines = 3, maxLines = 7, shape = MaterialTheme.shapes.medium)
-                                Column {
-                                    val rateLabel = stringResource(R.string.preview_rate, state.rate)
-                                    Text(rateLabel, style = MaterialTheme.typography.labelLarge)
-                                    Slider(value = state.rate.toFloat(), onValueChange = { actions.changeRate(it.toInt().coerceIn(50, 200)) }, valueRange = 50f..200f, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = rateLabel })
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.system_prosody), style = MaterialTheme.typography.titleSmall)
+                                        if (state.systemProsody) Text(
+                                            stringResource(R.string.preview_rate, state.rate) + " · " + stringResource(R.string.preview_pitch, state.pitch),
+                                            style = MaterialTheme.typography.bodySmall)
+                                    }
+                                    Switch(checked = state.systemProsody, onCheckedChange = actions.useAndroidProsody,
+                                        modifier = Modifier.testTag("follow_system_prosody"))
+                                }
+                                if (!state.systemProsody) {
+                                    PreviewSlider(stringResource(R.string.preview_rate, state.rate), state.rate, 300, actions.changeRate)
+                                    PreviewSlider(stringResource(R.string.preview_pitch, state.pitch), state.pitch, 200, actions.changePitch)
                                 }
                                 Button(onClick = actions.preview, enabled = state.sample.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("preview_button")) { Text(stringResource(R.string.preview)) }
                                 if (state.speaking) OutlinedButton(onClick = actions.stopPreview, modifier = Modifier.fillMaxWidth().testTag("stop_preview_button")) { Text(stringResource(R.string.stop_preview)) }
@@ -480,6 +489,15 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     }
 }
 
+
+@Composable private fun PreviewSlider(label: String, value: Int, maximum: Int, change: (Int) -> Unit) {
+    Column {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Slider(value = value.toFloat(), onValueChange = { change(it.toInt().coerceIn(50, maximum)) },
+            valueRange = 50f..maximum.toFloat(), modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .semantics { contentDescription = label })
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun LanguageDefaultSelect(language: LanguageChoice, choices: List<InstalledChoice>, actions: SettingsActions, enabled: Boolean) {

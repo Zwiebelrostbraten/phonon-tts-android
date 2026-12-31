@@ -81,7 +81,7 @@ Kindle behavior depends on the book, app, device and available Assistive Reader 
 
 ## Reading apps and playback
 
-Tempo can be adjusted from **50–200%**. Pitch adjustment is disabled, including Android pitch requests. Material 3 light and dark themes follow Android settings, as does the interface language. The interface supports English, German, French, Spanish and Portuguese; other locales fall back to English.
+The engine honors Android’s speed (50–300%) and pitch (50–200%) independently. Preview follows Android by default. Switch it off in the preview to experiment without changing other apps. Material 3 light and dark themes follow Android settings, as does the interface language. The interface supports English, German, French, Spanish and Portuguese; other locales fall back to English.
 
 On Android 8+ (API 26), Phonon supplies sentence range callbacks for readers that use them. Word-level timing and automatic detection of the text’s language are unavailable. A reader’s explicit language or voice choice can affect model routing.
 

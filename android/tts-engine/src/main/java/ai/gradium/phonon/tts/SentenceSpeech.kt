@@ -42,6 +42,7 @@ class SentenceSpeech(
     private val synthesize: (String, (FloatArray) -> Boolean) -> Unit,
     private val send: (ByteArray, Int) -> Boolean,
     private val range: (Int, Int, Int) -> Unit,
+    private val pitch: Int = 100,
 ) {
     enum class Result { COMPLETE, STOPPED, OUTPUT_ERROR }
 
@@ -50,7 +51,7 @@ class SentenceSpeech(
         for (span in SentenceSpans.split(text, locale)) {
             if (stopped()) return Result.STOPPED
             var marked = false
-            val audio = SpeechAudio(rate, 100, maxBytes) { bytes, n ->
+            val audio = SpeechAudio(rate, pitch, maxBytes) { bytes, n ->
                 if (stopped() || frames + n / 2 > Int.MAX_VALUE) false
                 else {
                     // Android requires this before audioAvailable; a rejected block ends the request.

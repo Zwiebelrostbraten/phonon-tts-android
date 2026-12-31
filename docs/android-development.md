@@ -69,7 +69,7 @@ Use harmless sample text and record the device, CPU, Android version, app versio
 - Download the public English model, select the system TTS engine and play app/system samples offline after installation.
 - Download an optional voice pack, change language/model and confirm routing. A multilingual preview must not change any defaults. Verify a manual override in one language, toggle automatic on, then off and verify restoration.
 - Test cancellation, model switch during speech, deletion confirmation/cancellation and remaining model/voice availability. Native handle lifecycle and deletion UI need device confirmation.
-- Check light/dark UI, all five locales, accessibility and tempo. Pitch requests should have no effect.
+- Check light/dark UI, all five locales, accessibility and tempo. Check pitch and speed independently, including speech that uses the Android defaults.
 - In a compatible reader, test API 26+ sentence-position callbacks; do not interpret them as word alignment or promise Kindle compatibility.
 
 ## Repository scope

@@ -106,4 +106,6 @@
     <string name="gated_access_error">Acesso negado (HTTP 401/403). Aceite os termos do modelo e guarde um token de leitura válido.</string>
     <string name="add_model">Adicionar modelo</string>
     <string name="model_defaults">Modelos padrão</string>
+    <string name="system_prosody">Usar ajustes de voz do Android</string>
+    <string name="preview_pitch">Tom: %d%%</string>
 </resources>

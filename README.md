@@ -26,7 +26,7 @@ Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-pt
 
 - Search 17 checkpoints across 15 speech languages, see device-language matches and add models alongside installed ones.
 - Automatically prefer a specialist for each language or switch to independent manual defaults. Previewing a model does not change routing.
-- Choose from 165 downloadable public voices, preview speech and adjust playback speed from 50–200%.
+- Choose from 165 downloadable public voices, preview speech and use Android speed and pitch controls.
 - Open the exact Hugging Face page after an access denial and remove models individually.
 - Use a Material 3 interface with light and dark themes that follows your Android language settings.
 - Generate speech locally on the CPU; speech text and audio stay on your device.

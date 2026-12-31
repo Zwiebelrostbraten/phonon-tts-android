@@ -106,4 +106,6 @@
     <string name="gated_access_error">Acceso denegado (HTTP 401/403). Acepta las condiciones del modelo y guarda un token de lectura válido.</string>
     <string name="add_model">Añadir modelo</string>
     <string name="model_defaults">Modelos predeterminados</string>
+    <string name="system_prosody">Usar ajustes de voz de Android</string>
+    <string name="preview_pitch">Tono: %d%%</string>
 </resources>

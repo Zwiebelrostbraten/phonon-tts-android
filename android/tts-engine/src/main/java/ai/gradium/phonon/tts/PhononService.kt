@@ -94,6 +94,7 @@ class PhononService : TextToSpeechService() {
                     { frame, start, end ->
                         if (android.os.Build.VERSION.SDK_INT >= 26) callback.rangeStart(frame, start, end)
                     },
+                    pitch = request.pitch,
                 ).speak(text, Locale.forLanguageTag(lang))
             }
             when (result) {
