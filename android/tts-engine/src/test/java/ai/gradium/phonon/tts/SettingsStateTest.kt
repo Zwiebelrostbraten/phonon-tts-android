@@ -2,6 +2,13 @@ package ai.gradium.phonon.tts
 import org.junit.Assert.*
 import org.junit.Test
 class SettingsStateTest {
+    @Test fun installedModelsFollowCatalogWithLocalEntriesLast() {
+        fun entry(id: String) = Model.Entry(id, java.io.File(id), emptyList(), ModelCatalog.all.find { it.id == id })
+        val input = listOf("custom-1", "phonon-40m-en", "phonon-40m-de", "custom-2", "phonon-31m-en").map(::entry)
+        assertEquals(listOf("phonon-31m-en", "phonon-40m-en", "phonon-40m-de", "custom-1", "custom-2"),
+            ModelCatalog.displayOrder(input).map { it.id })
+    }
+
     @Test fun initialSelectionRequiresUniqueMatch() {
         assertEquals(0, initialModelSelection(listOf(false, false, false)))
         assertEquals(1, initialModelSelection(listOf(false, true, false)))

@@ -50,6 +50,9 @@ internal object CatalogFilter {
 }
 
 object ModelCatalog {
+    private val positions by lazy { all.mapIndexed { index, model -> model.id to index }.toMap() }
+    fun displayOrder(entries: List<Model.Entry>) = entries.sortedBy { positions[it.catalog?.id] ?: Int.MAX_VALUE }
+
     fun pageFor(id: String?): String? = all.firstOrNull { it.id == id }?.page
     val all = listOf(
         DownloadModel("phonon-31m-en", listOf("en"), R.string.english_free, "gradium/phonon-31m-en", "92741c5b07d085ff840e26fea8ce43110b87852f", false, listOf(

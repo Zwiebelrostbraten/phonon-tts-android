@@ -197,7 +197,7 @@ class SettingsActivity : ComponentActivity() {
             state is Model.State.Failed -> getString(R.string.load_failed, state.message)
             else -> getString(R.string.model_ready)
         }
-        val installed = inventory.map { entry ->
+        val installed = ModelCatalog.displayOrder(inventory).map { entry ->
             val label = entry.catalog?.let { getString(it.label) }
                 ?: if(entry.id == "legacy") getString(R.string.legacy_model) else getString(R.string.custom_model,entry.id)
             val size = entry.directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
