@@ -9,8 +9,26 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
 
+/** Safely probes once whether the native Rust speech library (libptts_ffi.so) is bundled in this APK. */
+object NativeRuntime {
+    @Volatile internal var overrideAvailable: Boolean? = null
+    private val probed: Boolean by lazy {
+        try {
+            System.loadLibrary("ptts_ffi")
+            true
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+    fun isAvailable(): Boolean = overrideAvailable ?: probed
+}
+
 object Model {
-    val SUPPORTED = listOf("en", "fr", "de", "es", "pt")
+    val SUPPORTED = listOf("en", "fr", "de", "es", "pt", "hi", "ar", "nl", "fi", "it", "ja", "ko", "no", "pl", "sv")
+    private val NORMALIZED = setOf("en", "fr", "de", "es", "pt")
+    fun nativeNormalizationLanguage(language: String?): String = language?.takeIf { it in NORMALIZED } ?: "none"
     /** Every native operation, including synthesis and close, owns this lock. Never lock a handle. */
     val lifecycle = Any()
     class Loaded(val tts: PhononTTS, val speakers: List<String>, val languages: List<String>, val id: String) {
@@ -21,6 +39,7 @@ object Model {
         object NotInstalled : State()
         object Loading : State()
         class Ready(val model: Loaded) : State()
+        class NativeUnavailable(val id: String, val languages: List<String>) : State()
         class Failed(val message: String) : State()
     }
     @Volatile var state: State = State.NotInstalled; private set
@@ -86,18 +105,45 @@ object Model {
     fun voicesChanged(language: String) = synchronized(lifecycle) {
         if (VoiceCatalogPolicy.invalidates((state as? State.Ready)?.model?.languages.orEmpty(), language)) close()
     }
+    internal fun verifyCheckpointOffline(checkpoint: File) {
+        require(Inventory.complete(checkpoint)) {
+            "Incomplete checkpoint files (config.json, tokenizer.json, and model weights are required)."
+        }
+        val configText = File(checkpoint, "config.json").readText().trim()
+        require(configText.startsWith("{") && configText.endsWith("}")) { "Invalid config.json checkpoint file." }
+        val tokenizerText = File(checkpoint, "tokenizer.json").readText().trim()
+        require(tokenizerText.startsWith("{") && tokenizerText.endsWith("}")) { "Invalid tokenizer.json checkpoint file." }
+        try {
+            JSONObject(configText)
+        } catch (e: org.json.JSONException) {
+            throw IllegalArgumentException("Invalid config.json: ${e.message}", e)
+        } catch (_: RuntimeException) {
+            // Pure JVM unit tests use Android stub jar where org.json throws RuntimeException("... not mocked").
+        }
+    }
     private fun close() { (state as? State.Ready)?.model?.tts?.close(); state = State.NotInstalled }
     private fun activate(context: Context, entry: Entry): Loaded? {
         if (!Inventory(context.filesDir).live(entry.id, entry.directory)) return null
+        if (!NativeRuntime.isAvailable()) {
+            return try {
+                verifyCheckpointOffline(entry.directory)
+                close()
+                state = State.NativeUnavailable(entry.id, entry.languages)
+                null
+            } catch (t: Throwable) {
+                state = State.Failed(InstallDiagnostics.format(t))
+                null
+            }
+        }
         (state as? State.Ready)?.model?.takeIf { it.id == entry.id }?.let { return it }
         close(); state = State.Loading
         return try {
             Os.setenv("RAYON_NUM_THREADS","2",false)
             BundledVoices.install(context,entry.directory,entry.languages)
-            val tts = PhononTTS(entry.directory.path,entry.languages.firstOrNull() ?: "none")
+            val tts = PhononTTS(entry.directory.path, nativeNormalizationLanguage(entry.languages.firstOrNull()))
             val loaded = try { Loaded(tts,tts.voices,entry.languages,entry.id) } catch(t: Throwable) { tts.close(); throw t }
             state = State.Ready(loaded); loaded
-        } catch(t: Throwable) { state = State.Failed(context.getString(R.string.activation_error)); null }
+        } catch(t: Throwable) { state = State.Failed(InstallDiagnostics.format(t)); null }
     }
     fun install(context: Context, cancelled: () -> Boolean = { false }, id: String = "custom-" + java.util.UUID.randomUUID(), fill: (File) -> Unit) = synchronized(installLock) {
         entries(context) // establish a recovery snapshot before creating transaction markers
@@ -120,7 +166,9 @@ object Model {
             check(!staging.exists() || staging.deleteRecursively())
             check(staging.mkdirs())
             fill(staging)
-            require(Inventory.complete(staging))
+            require(Inventory.complete(staging)) {
+                "Incomplete checkpoint files (config.json, tokenizer.json, and model weights are required)."
+            }
             if(cancelled()) throw java.util.concurrent.CancellationException()
             synchronized(lifecycle) {
                 val previousEntries = entries(context)
@@ -130,7 +178,14 @@ object Model {
                 try {
                     Inventory(context.filesDir).commit(id,staging,cancelled) {
                         if(cancelled()) throw java.util.concurrent.CancellationException()
-                        check(activate(context,Entry(id,target,ModelCatalog.all.firstOrNull { it.id == id }?.languages ?: checkpointLanguages(target),null)) != null) { context.getString(R.string.activation_error) }
+                        val languages = ModelCatalog.all.firstOrNull { it.id == id }?.languages ?: checkpointLanguages(target)
+                        if (NativeRuntime.isAvailable()) {
+                            val loaded = activate(context, Entry(id, target, languages, null))
+                            check(loaded != null) { (state as? State.Failed)?.message ?: context.getString(R.string.activation_error) }
+                        } else {
+                            verifyCheckpointOffline(target)
+                            state = State.NativeUnavailable(id, languages)
+                        }
                         if(cancelled()) { close(); throw java.util.concurrent.CancellationException() }
                     }
                     snapshot = discover(context)
@@ -152,7 +207,7 @@ object Model {
         try { synchronized(lifecycle) {
             val inventory = Inventory(context.filesDir)
             require(entries(context).any { it.id == id } && inventory.live(id, inventory.target(id)))
-            if ((state as? State.Ready)?.model?.id == id) close()
+            if ((state as? State.Ready)?.model?.id == id || (state as? State.NativeUnavailable)?.id == id) close()
             try { inventory.remove(id) } finally {
                 snapshot = discover(context)
                 if (snapshot!!.isEmpty() && state !is State.Ready) state = State.NotInstalled
@@ -173,9 +228,22 @@ object Model {
         } } finally { installing = false }
     }
     fun code(language: String?): String? {
-        if(language.isNullOrEmpty()) return null
-        val value = language.lowercase(Locale.ROOT).replace('_','-')
-        val aliases = mapOf("fre" to "fr","fra" to "fr","ger" to "de","deu" to "de","eng" to "en","spa" to "es","por" to "pt")
-        return aliases[value] ?: Locale.forLanguageTag(value).language.takeIf { it in SUPPORTED }
+        if (language.isNullOrEmpty()) return null
+        val value = language.lowercase(Locale.ROOT).replace('_', '-')
+        val primary = value.substringBefore('-')
+        val aliases = mapOf(
+            "fre" to "fr", "fra" to "fr",
+            "ger" to "de", "deu" to "de",
+            "eng" to "en", "spa" to "es", "por" to "pt",
+            "hin" to "hi", "ara" to "ar",
+            "nld" to "nl", "dut" to "nl",
+            "fin" to "fi", "ita" to "it",
+            "jpn" to "ja", "kor" to "ko",
+            "nor" to "no", "nob" to "no", "nno" to "no", "nb" to "no", "nn" to "no",
+            "pol" to "pl", "swe" to "sv",
+        )
+        return aliases[value]
+            ?: aliases[primary]
+            ?: Locale.forLanguageTag(value).language.let { aliases[it] ?: it }.takeIf { it in SUPPORTED }
     }
 }

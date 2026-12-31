@@ -33,7 +33,7 @@
   <string name="about_fork">1.1.0 · Versão comunitária · Voz offline</string>
   <string name="installed_model">Modelos instalados</string>
   <string name="installed_details">%1$s · %2$.1f MB no dispositivo</string>
-  <string name="model_actions">Catálogo · 7 modelos</string>
+  <string name="model_actions">Catálogo · 17 modelos</string>
   <string name="choose_download">Baixar um modelo</string>
   <string name="replacement_help">Instale vários modelos em paralelo. As atualizações preservam os modelos instalados.</string>
   <string name="local_import">Importar do dispositivo</string>
@@ -74,4 +74,26 @@
     <string name="deleting_model">Excluindo modelo…</string>
     <string name="delete_model_complete">Modelo excluído.</string>
     <string name="delete_model_failed">Falha ao excluir o modelo. A limpeza pode não ter liberado todo o espaço de armazenamento. Verifique o armazenamento e tente novamente.</string>
+  <string name="hindi">Hindi · 40M</string>
+  <string name="arabic">Árabe · 40M</string>
+  <string name="dutch">Holandês · 40M</string>
+  <string name="finnish">Finlandês · 40M</string>
+  <string name="italian">Italiano · 40M</string>
+  <string name="japanese">Japonês · 40M</string>
+  <string name="korean">Coreano · 40M</string>
+  <string name="norwegian">Norueguês · 40M</string>
+  <string name="polish">Polonês · 40M</string>
+  <string name="swedish">Sueco · 40M</string>
+  <string name="search_models_placeholder">Buscar idioma ou modelo…</string>
+  <string name="clear_search">Limpar busca</string>
+  <string name="search_results_count">%1$d / %2$d</string>
+  <string name="no_matching_models">Nenhum modelo corresponde a “%1$s”.</string>
+  <string name="selected_model_summary">Selecionado: %1$s</string>
+  <string name="manage_token">Alterar token</string>
+  <string name="hide_token_editor">Ocultar</string>
+  <string name="dismiss">Dispensar</string>
+  <string name="install_complete_no_engine">Modelo baixado e verificado no dispositivo.</string>
+  <string name="model_installed_no_engine">Instalado · Motor indisponível</string>
+  <string name="native_engine_missing_notice">Os arquivos do modelo foram verificados no dispositivo, mas este APK de prévia não inclui a biblioteca de voz Rust nativa (libptts_ffi.so). Compile com android/build.sh para ativar a síntese de áudio offline.</string>
+  <string name="preview_needs_native_engine">A prévia de áudio requer a biblioteca de voz nativa (libptts_ffi.so), que não está incluída neste APK de prévia.</string>
 </resources>

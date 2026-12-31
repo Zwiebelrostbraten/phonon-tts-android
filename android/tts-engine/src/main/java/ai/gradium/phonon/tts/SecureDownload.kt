@@ -10,20 +10,44 @@ import javax.net.ssl.HttpsURLConnection
 
 /** No caller-supplied URLs; manual, finite redirects and a fixed TLS host allowlist. */
 object DownloadPolicy {
-    private val hosts = setOf("huggingface.co", "cdn-lfs.huggingface.co", "cdn-lfs.hf.co", "cdn-lfs-us-1.hf.co",
-        "cdn-lfs-eu-1.hf.co", "us.aws.cdn.hf.co", "cas-bridge.xethub.hf.co", "cas-server.xethub.hf.co", "transfer.xethub.hf.co")
+    private val hosts = setOf(
+        "huggingface.co",
+        "cdn-lfs.huggingface.co",
+        "cdn-lfs.hf.co",
+        "cdn-lfs-us-1.hf.co",
+        "cdn-lfs-eu-1.hf.co",
+        "cdn-lfs-ap-1.hf.co",
+        "us.aws.cdn.hf.co",
+        "eu.aws.cdn.hf.co",
+        "ap.aws.cdn.hf.co",
+        "cas-bridge.xethub.hf.co",
+        "cas-server.xethub.hf.co",
+        "transfer.xethub.hf.co",
+    )
     fun validate(url: String): URI = URI(url).also {
         require(it.scheme == "https" && it.host in hosts && it.rawUserInfo == null &&
-            (it.port == -1 || it.port == 443) && it.fragment == null) { "Unsafe download redirect" }
+            (it.port == -1 || it.port == 443) && it.fragment == null) {
+            val safeScheme = it.scheme?.takeIf { s -> s.isNotBlank() } ?: "unknown"
+            val safeHost = it.host?.takeIf { h -> h.isNotBlank() } ?: "unknown"
+            "Unsafe download redirect ($safeScheme://$safeHost)"
+        }
     }
     fun authorization(url: String, token: String?): String? =
         token?.takeIf { validate(url).host == "huggingface.co" && it.isNotBlank() }?.let { "Bearer $it" }
     fun digest(file: ModelFile): MessageDigest = MessageDigest.getInstance(if (file.gitBlob) "SHA-1" else "SHA-256").apply {
         if (file.gitBlob) update("blob ${file.size}\u0000".toByteArray(Charsets.US_ASCII))
     }
+    fun lfsPointerBlobHash(sha256Hex: String, size: Long): String {
+        val pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:$sha256Hex\nsize $size\n".toByteArray(Charsets.US_ASCII)
+        val sha1 = MessageDigest.getInstance("SHA-1")
+        sha1.update("blob ${pointer.size}\u0000".toByteArray(Charsets.US_ASCII))
+        sha1.update(pointer)
+        return hex(sha1.digest())
+    }
     fun verify(file: ModelFile, count: Long, digest: ByteArray) {
         require(count == file.size) { "Incomplete download" }
-        require(hex(digest) == file.hash) { "File integrity check failed: ${file.name}" }
+        val actual = if (file.lfsPointer) lfsPointerBlobHash(hex(digest), file.size) else hex(digest)
+        require(actual == file.hash) { "File integrity check failed: ${file.name}" }
     }
     fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it.toInt() and 255) }
 }

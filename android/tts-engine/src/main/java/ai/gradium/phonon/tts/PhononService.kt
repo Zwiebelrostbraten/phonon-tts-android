@@ -78,9 +78,14 @@ class PhononService : TextToSpeechService() {
             callback.done()
             return
         }
+        if (!NativeRuntime.isAvailable()) {
+            Log.w(TAG, "synthesis skipped: native library libptts_ffi.so is not bundled in this APK")
+            fail(callback, TextToSpeech.ERROR_SYNTHESIS)
+            return
+        }
         try {
             val result = Model.use(this,choice.entry) { model ->
-                model.tts.setLanguage(lang)
+                model.tts.setLanguage(Model.nativeNormalizationLanguage(lang))
                 if (speaker in model.speakers) model.tts.setVoice(speaker)
                 SentenceSpeech(
                     request.speechRate, callback.maxBufferSize, { stopped },

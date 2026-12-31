@@ -103,6 +103,21 @@ class FocusedTest {
             catch (_: IllegalArgumentException) {}
         }
     }
+    @Test fun lfsPointerBlobVerificationMatchesCanonicalGitLfsPointer() {
+        // Real phonon-40m-en model.q8.gguf SHA-256 and size map to its Hugging Face Git LFS pointer oid.
+        assertEquals(
+            "bf7b2b17c7111bbd84f41f99e0d858f0c5092602",
+            DownloadPolicy.lfsPointerBlobHash("f6acc8f43cb296be31341b4428a6f01b6402659cd0039b624c4aea224936cf95", 74553568L),
+        )
+        val sha256OfAbc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        val pointerHash = DownloadPolicy.lfsPointerBlobHash(sha256OfAbc, 3L)
+        val expected = ModelFile("model.q8.gguf", 3L, pointerHash, gitBlob = false, lfsPointer = true)
+        DownloadPolicy.verify(expected, 3L, DownloadPolicy.digest(expected).digest("abc".toByteArray()))
+        try {
+            DownloadPolicy.verify(expected, 3L, DownloadPolicy.digest(expected).digest("xyz".toByteArray()))
+            fail("Tampered LFS payload accepted")
+        } catch (_: IllegalArgumentException) {}
+    }
     @Test fun rollbackAndRecovery() {
         val root = Files.createTempDirectory("checkpoint").toFile()
         try {
@@ -116,5 +131,75 @@ class FocusedTest {
             CheckpointSwap.recover(target)
             assertTrue(target.resolve("old").exists()); assertFalse(target.resolve("new").exists())
         } finally { root.deleteRecursively() }
+    }
+
+    @Test fun regionalHfCdnHostsAllowedWithoutTokenAndBlockedHostReportedSafely() {
+        for (host in listOf("eu.aws.cdn.hf.co", "ap.aws.cdn.hf.co", "cdn-lfs-ap-1.hf.co")) {
+            val url = "https://$host/weights?X-Amz-Signature=secret123"
+            assertEquals(host, DownloadPolicy.validate(url).host)
+            assertNull(DownloadPolicy.authorization(url, "hf_secret"))
+        }
+        try {
+            DownloadPolicy.validate("https://other.aws.cdn.hf.co/private/path?token=hf_secret999")
+            fail("Unexpected host accepted")
+        } catch (e: IllegalArgumentException) {
+            val formatted = InstallDiagnostics.format(e)
+            assertTrue(formatted.contains("https://other.aws.cdn.hf.co"))
+            assertFalse(formatted.contains("hf_secret999"))
+            assertFalse(formatted.contains("private/path"))
+        }
+    }
+
+    @Test fun installDiagnosticsFormatsCausesWithoutLeakingSecrets() {
+        assertTrue(InstallDiagnostics.format(UnsatisfiedLinkError("dlopen failed: library \"libptts_ffi.so\" not found")).contains("libptts_ffi.so"))
+        assertTrue(InstallDiagnostics.format(IllegalStateException("401/403: Accept the model terms")).contains("HTTP 401/403"))
+        assertTrue(InstallDiagnostics.format(IllegalArgumentException("Invalid HF read token format")).contains("hf_"))
+        assertTrue(InstallDiagnostics.format(IllegalArgumentException("Not enough storage")).contains("free storage"))
+        assertEquals(
+            "File integrity check failed: model.q8.gguf",
+            InstallDiagnostics.format(IllegalArgumentException("File integrity check failed: model.q8.gguf")),
+        )
+        assertTrue(InstallDiagnostics.format(java.net.SocketTimeoutException("timeout")).contains("timeout"))
+        assertTrue(InstallDiagnostics.format(java.net.UnknownHostException("huggingface.co")).contains("huggingface.co"))
+        assertTrue(InstallDiagnostics.format(javax.net.ssl.SSLException("handshake")).contains("TLS"))
+        val leaked = InstallDiagnostics.format(
+            java.io.IOException("Failed GET https://huggingface.co/gradium/x?sig=abc Authorization: Bearer hf_secretToken123"),
+        )
+        assertFalse(leaked.contains("sig=abc"))
+        assertFalse(leaked.contains("hf_secretToken123"))
+        assertTrue(leaked.contains("https://huggingface.co"))
+    }
+
+    @Test fun offlineCheckpointVerificationRejectsMalformedFilesAndRespectsNativeOverride() {
+        val root = Files.createTempDirectory("offline-verify").toFile()
+        val previousOverride = NativeRuntime.overrideAvailable
+        try {
+            NativeRuntime.overrideAvailable = false
+            assertFalse(NativeRuntime.isAvailable())
+            NativeRuntime.overrideAvailable = true
+            assertTrue(NativeRuntime.isAvailable())
+
+            val valid = java.io.File(root, "valid").apply {
+                mkdirs()
+                resolve("config.json").writeText("""{"languages":["hi"]}""")
+                resolve("tokenizer.json").writeText("""{"version":"1.0"}""")
+                resolve("model.q8.gguf").writeText("weights")
+            }
+            Model.verifyCheckpointOffline(valid)
+
+            val badConfig = java.io.File(root, "bad").apply {
+                mkdirs()
+                resolve("config.json").writeText("<html>error</html>")
+                resolve("tokenizer.json").writeText("{}")
+                resolve("model.q8.gguf").writeText("weights")
+            }
+            try {
+                Model.verifyCheckpointOffline(badConfig)
+                fail("Malformed config.json accepted")
+            } catch (_: IllegalArgumentException) {}
+        } finally {
+            NativeRuntime.overrideAvailable = previousOverride
+            root.deleteRecursively()
+        }
     }
 }

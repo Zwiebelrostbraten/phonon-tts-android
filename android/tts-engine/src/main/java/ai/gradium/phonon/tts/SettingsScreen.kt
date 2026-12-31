@@ -1,40 +1,46 @@
 package ai.gradium.phonon.tts
 
 import android.os.Build
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 
 internal data class InstalledChoice(val id: String, val label: String, val details: String)
 internal data class SettingsUiState(
     val installed: List<InstalledChoice> = emptyList(), val selectedInstalled: String? = null, val installedCatalog: Set<String> = emptySet(),
     val deleting: Boolean = false, val ready: Boolean = false, val busy: Boolean = false, val loading: Boolean = false,
     val error: Boolean = false, val status: String = "", val installedDetails: String = "",
-    val operation: String = "", val selectedModel: Int = 0,
+    val operation: String = "", val operationError: String = "", val nativeEngineMissing: Boolean = false,
+    val selectedModel: Int = 0,
     val packLabel: String = "", val packReady: Boolean = false,
     val voices: List<Pair<String, String>> = emptyList(), val selectedVoice: Int = 0,
     val sample: String = "", val rate: Int = 100, val speaking: Boolean = false,
-    val previewError: String = "", val token: String = "", val tokenStatus: String = "",
+    val previewError: String = "", val token: String = "", val tokenStatus: String = "", val hasSavedToken: Boolean = false,
     val confirmReplacement: Boolean = false, val licenseText: String? = null
 )
 internal data class SettingsActions(
@@ -47,7 +53,8 @@ internal data class SettingsActions(
     val download: () -> Unit, val importModel: () -> Unit, val cancelInstall: () -> Unit,
     val preview: () -> Unit, val stopPreview: () -> Unit, val terms: () -> Unit,
     val systemSettings: () -> Unit, val confirmReplacement: () -> Unit,
-    val dismissReplacement: () -> Unit, val licenses: () -> Unit, val dismissLicenses: () -> Unit
+    val dismissReplacement: () -> Unit, val dismissOperationError: () -> Unit,
+    val licenses: () -> Unit, val dismissLicenses: () -> Unit
 )
 
 private val SageLight = lightColorScheme(
@@ -67,19 +74,22 @@ private val SageDark = darkColorScheme(
     onSurface = Color(0xFFDFE7DD), onSurfaceVariant = Color(0xFFBFC9BF), outline = Color(0xFF89948A)
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
     val localeList = context.resources.configuration.locales
-    val recommendedLanguage = Routing.systemLanguage((0 until localeList.size()).map { localeList[it].toLanguageTag() },Model.SUPPORTED)
+    val displayLocale = localeList[0] ?: Locale.getDefault()
+    val recommendedLanguage = Routing.systemLanguage((0 until localeList.size()).map { localeList[it].toLanguageTag() }, Model.SUPPORTED)
     val colors = if (Build.VERSION.SDK_INT >= 31) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else if (dark) SageDark else SageLight
     MaterialTheme(colorScheme = colors, typography = Typography(), shapes = Shapes()) {
         var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
         var modelsOpen by rememberSaveable { mutableStateOf(false) }
+        var searchQuery by rememberSaveable { mutableStateOf("") }
+        var tokenEditorOpen by rememberSaveable { mutableStateOf(false) }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge) }) }
@@ -127,7 +137,49 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                             }
                             if (state.busy || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                             if (state.operation.isNotBlank()) Text(state.operation, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (state.busy && !state.deleting) OutlinedButton(onClick = actions.cancelInstall) { Text(stringResource(R.string.cancel)) }
+                            if (state.operationError.isNotBlank()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().testTag("operation_error_banner"),
+                                    shape = MaterialTheme.shapes.medium,
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                ) {
+                                    Column(
+                                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            state.operationError,
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                            TextButton(
+                                                onClick = actions.dismissOperationError,
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("dismiss_error_button"),
+                                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                                            ) {
+                                                Text(stringResource(R.string.dismiss))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (state.nativeEngineMissing && state.installed.isNotEmpty()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().testTag("native_engine_notice"),
+                                    shape = MaterialTheme.shapes.medium,
+                                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                                ) {
+                                    Text(
+                                        stringResource(R.string.native_engine_missing_notice),
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            if (state.busy && !state.deleting) OutlinedButton(onClick = actions.cancelInstall, modifier = Modifier.testTag("cancel_install_button")) { Text(stringResource(R.string.cancel)) }
                         }
                     }
                     if (state.ready) {
@@ -139,14 +191,14 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                     if (state.packReady) Text(stringResource(R.string.voice_pack_available), style = MaterialTheme.typography.bodySmall)
                                     else TextButton(onClick = actions.downloadPack, enabled = !state.busy) { Text(state.packLabel) }
                                 }
-                                OutlinedTextField(value = state.sample, onValueChange = actions.editSample, label = { Text(stringResource(R.string.sample_text)) }, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 7, shape = MaterialTheme.shapes.medium)
+                                OutlinedTextField(value = state.sample, onValueChange = actions.editSample, label = { Text(stringResource(R.string.sample_text)) }, modifier = Modifier.fillMaxWidth().testTag("sample_text_input"), minLines = 3, maxLines = 7, shape = MaterialTheme.shapes.medium)
                                 Column {
                                     val rateLabel = stringResource(R.string.preview_rate, state.rate)
                                     Text(rateLabel, style = MaterialTheme.typography.labelLarge)
                                     Slider(value = state.rate.toFloat(), onValueChange = { actions.changeRate(it.toInt().coerceIn(50, 200)) }, valueRange = 50f..200f, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { contentDescription = rateLabel })
                                 }
-                                Button(onClick = actions.preview, enabled = state.sample.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.preview)) }
-                                if (state.speaking) OutlinedButton(onClick = actions.stopPreview, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.stop_preview)) }
+                                Button(onClick = actions.preview, enabled = state.sample.isNotBlank(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("preview_button")) { Text(stringResource(R.string.preview)) }
+                                if (state.speaking) OutlinedButton(onClick = actions.stopPreview, modifier = Modifier.fillMaxWidth().testTag("stop_preview_button")) { Text(stringResource(R.string.stop_preview)) }
                                 if (state.previewError.isNotBlank()) Text(state.previewError, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             }
                         }
@@ -154,8 +206,8 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         SectionLabel(stringResource(R.string.model_storage))
                         Text(stringResource(R.string.replacement_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FilledTonalButton(onClick = { modelsOpen = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.choose_download)) }
-                        OutlinedButton(onClick = actions.importModel, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.local_import)) }
+                        FilledTonalButton(onClick = { searchQuery = ""; tokenEditorOpen = false; modelsOpen = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("choose_download_button")) { Text(stringResource(R.string.choose_download)) }
+                        OutlinedButton(onClick = actions.importModel, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("import_model_button")) { Text(stringResource(R.string.local_import)) }
                         Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
@@ -168,35 +220,185 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 }
             }
         }
-        if (modelsOpen) ModalBottomSheet(onDismissRequest = { modelsOpen = false }) {
-            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 24.dp).padding(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SectionLabel(stringResource(R.string.model_actions))
-                Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ModelCatalog.all.forEachIndexed { index, model ->
-                        ModelChoiceRow(
-                            stringResource(model.label),
-                            stringResource(R.string.model_details, model.total / 1_000_000.0, if (model.gated) "CC-BY-NC 4.0" else "Apache 2.0"),
-                            state.selectedModel == index, !state.busy,
-                            onClick = { actions.selectModel(index) },
-                            annotations = listOfNotNull(
-                                if (model.id in state.installedCatalog) stringResource(R.string.already_installed) else null,
-                                if (model.languages.size == 1 && model.languages.first() == recommendedLanguage) stringResource(R.string.recommended) else null
+        if (modelsOpen) {
+            val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+            val catalogLabels = ModelCatalog.all.map { stringResource(it.label) }
+            val filtered = remember(searchQuery, catalogLabels, displayLocale) {
+                ModelCatalog.all.mapIndexedNotNull { index, model ->
+                    if (CatalogFilter.matches(model, catalogLabels[index], searchQuery, displayLocale)) index to model else null
+                }
+            }
+            val selectedModel = ModelCatalog.all[state.selectedModel.coerceIn(0, ModelCatalog.all.lastIndex)]
+            val selectedLabel = catalogLabels[state.selectedModel.coerceIn(0, catalogLabels.lastIndex)]
+            ModalBottomSheet(
+                onDismissRequest = { modelsOpen = false; searchQuery = "" },
+                sheetState = sheetState,
+            ) {
+                Column(
+                    Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        SectionLabel(stringResource(R.string.model_actions))
+                        if (searchQuery.isNotBlank()) {
+                            Text(
+                                stringResource(R.string.search_results_count, filtered.size, ModelCatalog.all.size),
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text(stringResource(R.string.search_models_placeholder)) },
+                        singleLine = true,
+                        shape = MaterialTheme.shapes.large,
+                        leadingIcon = { SearchIcon(MaterialTheme.colorScheme.onSurfaceVariant) },
+                        trailingIcon = {
+                            AnimatedVisibility(visible = searchQuery.isNotBlank()) {
+                                val clearDesc = stringResource(R.string.clear_search)
+                                IconButton(
+                                    onClick = { searchQuery = "" },
+                                    modifier = Modifier.testTag("clear_model_search").semantics { contentDescription = clearDesc },
+                                ) {
+                                    ClearIcon(MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("model_search_input"),
+                    )
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .heightIn(max = 360.dp)
+                            .verticalScroll(rememberScrollState())
+                            .selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (filtered.isEmpty()) {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            ) {
+                                Column(
+                                    Modifier.padding(20.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.no_matching_models, searchQuery.trim()),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    FilledTonalButton(
+                                        onClick = { searchQuery = "" },
+                                        modifier = Modifier.heightIn(min = 48.dp).testTag("empty_clear_search_button"),
+                                    ) {
+                                        Text(stringResource(R.string.clear_search))
+                                    }
+                                }
+                            }
+                        } else {
+                            filtered.forEach { (index, model) ->
+                                val badge = if (model.languages.size > 1) "${model.languages.size}×" else model.languages.first().uppercase(Locale.ROOT)
+                                ModelChoiceRow(
+                                    catalogLabels[index],
+                                    stringResource(R.string.model_details, model.total / 1_000_000.0, if (model.gated) "CC-BY-NC 4.0" else "Apache 2.0"),
+                                    state.selectedModel == index,
+                                    !state.busy,
+                                    onClick = { actions.selectModel(index) },
+                                    annotations = listOfNotNull(
+                                        if (model.id in state.installedCatalog) stringResource(R.string.already_installed) else null,
+                                        if (model.languages.size == 1 && model.languages.first() == recommendedLanguage) stringResource(R.string.recommended) else null,
+                                    ),
+                                    badge = badge,
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider()
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            stringResource(R.string.selected_model_summary, selectedLabel),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
+                        if (selectedModel.gated) {
+                            val showTokenEditor = !state.hasSavedToken || tokenEditorOpen || state.token.isNotBlank()
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    state.tokenStatus,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    TextButton(onClick = actions.terms, modifier = Modifier.heightIn(min = 48.dp)) {
+                                        Text(stringResource(R.string.open_terms))
+                                    }
+                                    if (state.hasSavedToken) {
+                                        TextButton(
+                                            onClick = { tokenEditorOpen = !tokenEditorOpen },
+                                            modifier = Modifier.heightIn(min = 48.dp).testTag("toggle_token_editor_button"),
+                                        ) {
+                                            Text(stringResource(if (showTokenEditor) R.string.hide_token_editor else R.string.manage_token))
+                                        }
+                                    }
+                                }
+                            }
+                            AnimatedVisibility(visible = showTokenEditor) {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(stringResource(R.string.gated_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    OutlinedTextField(
+                                        value = state.token,
+                                        onValueChange = actions.editToken,
+                                        label = { Text(stringResource(R.string.hf_token)) },
+                                        supportingText = { Text(stringResource(R.string.token_hint)) },
+                                        visualTransformation = PasswordVisualTransformation(),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth().testTag("hf_token_input"),
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FilledTonalButton(onClick = { actions.saveToken(); tokenEditorOpen = false }, enabled = state.token.isNotBlank(), modifier = Modifier.testTag("save_token_button")) {
+                                            Text(stringResource(R.string.save_token))
+                                        }
+                                        TextButton(onClick = actions.deleteToken, modifier = Modifier.testTag("delete_token_button")) {
+                                            Text(stringResource(R.string.delete_token))
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Text(stringResource(R.string.free_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Button(
+                            onClick = { modelsOpen = false; searchQuery = ""; actions.download() },
+                            enabled = !state.busy && (!selectedModel.gated || state.token.isBlank()),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("download_model_button"),
+                        ) {
+                            Text(stringResource(R.string.download))
+                        }
                     }
                 }
-                val model = ModelCatalog.all[state.selectedModel]
-                if (model.gated) {
-                    Text(stringResource(R.string.gated_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = actions.terms) { Text(stringResource(R.string.open_terms)) }
-                    Text(state.tokenStatus, style = MaterialTheme.typography.labelMedium, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    OutlinedTextField(value = state.token, onValueChange = actions.editToken, label = { Text(stringResource(R.string.hf_token)) }, supportingText = { Text(stringResource(R.string.token_hint)) }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = actions.saveToken, enabled = state.token.isNotBlank()) { Text(stringResource(R.string.save_token)) }
-                        TextButton(onClick = actions.deleteToken) { Text(stringResource(R.string.delete_token)) }
-                    }
-                } else Text(stringResource(R.string.free_help), style = MaterialTheme.typography.bodySmall)
-                Button(onClick = { modelsOpen = false; actions.download() }, enabled = !state.busy && (!model.gated || state.token.isBlank()), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(stringResource(R.string.download)) }
             }
         }
         state.installed.firstOrNull { it.id == deleteId }?.let { entry ->
@@ -218,9 +420,36 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
             confirmButton = { TextButton(onClick = actions.dismissLicenses) { Text(stringResource(android.R.string.ok)) } }) }
     }
 }
+
 @Composable private fun SectionLabel(text: String) {
     Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
 }
+
+@Composable private fun SearchIcon(tint: Color) {
+    Canvas(Modifier.size(20.dp)) {
+        val stroke = 2.dp.toPx()
+        val radius = size.minDimension * 0.31f
+        val center = Offset(size.width * 0.42f, size.height * 0.42f)
+        drawCircle(tint, radius, center, style = Stroke(width = stroke))
+        drawLine(
+            tint,
+            Offset(center.x + radius * 0.72f, center.y + radius * 0.72f),
+            Offset(size.width * 0.86f, size.height * 0.86f),
+            stroke,
+            StrokeCap.Round,
+        )
+    }
+}
+
+@Composable private fun ClearIcon(tint: Color) {
+    Canvas(Modifier.size(18.dp)) {
+        val stroke = 2.dp.toPx()
+        val inset = size.minDimension * 0.22f
+        drawLine(tint, Offset(inset, inset), Offset(size.width - inset, size.height - inset), stroke, StrokeCap.Round)
+        drawLine(tint, Offset(size.width - inset, inset), Offset(inset, size.height - inset), stroke, StrokeCap.Round)
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun VoiceSelect(state: SettingsUiState, actions: SettingsActions) {
     var expanded by remember { mutableStateOf(false) }
@@ -228,7 +457,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val displayLocale = LocalContext.current.resources.configuration.locales[0]
     fun label(choice: Pair<String, String>): String {
         val speaker = if (choice.second == "default") defaultLabel else BundledVoices.label(choice.second)
-        return "$speaker · ${java.util.Locale.forLanguageTag(choice.first).getDisplayLanguage(displayLocale)}"
+        return "$speaker · ${Locale.forLanguageTag(choice.first).getDisplayLanguage(displayLocale)}"
     }
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
         OutlinedTextField(value = state.voices.getOrNull(state.selectedVoice)?.let { label(it) }.orEmpty(), onValueChange = {}, readOnly = true,
@@ -241,25 +470,80 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
 }
 
 /** The radio is centered against the complete text block in both model pickers. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ModelChoiceRow(title: String, details: String, selected: Boolean, enabled: Boolean,
-    onClick: () -> Unit, annotations: List<String> = emptyList(), trailingAction: (@Composable () -> Unit)? = null) {
-    OutlinedCard(modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.outlinedCardColors(containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)) {
+private fun ModelChoiceRow(
+    title: String,
+    details: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    annotations: List<String> = emptyList(),
+    badge: String? = null,
+    trailingAction: (@Composable () -> Unit)? = null,
+) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+        ),
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).heightIn(min = 48.dp)
-            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
-            .padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RadioButton(selected = selected, onClick = null, enabled = enabled,
-                modifier = Modifier.size(24.dp).clearAndSetSemantics { })
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                annotations.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Row(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                RadioButton(
+                    selected = selected,
+                    onClick = null,
+                    enabled = enabled,
+                    modifier = Modifier.size(24.dp).clearAndSetSemantics { },
+                )
+                if (badge != null) {
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer,
+                    ) {
+                        Text(
+                            badge,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (annotations.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            annotations.forEach { note ->
+                                Surface(
+                                    shape = MaterialTheme.shapes.small,
+                                    color = if (selected) MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                                ) {
+                                    Text(
+                                        note,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        }
-        trailingAction?.invoke()
+            trailingAction?.invoke()
         }
     }
 }

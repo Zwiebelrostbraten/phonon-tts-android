@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import java.util.concurrent.CancellationException
 import kotlin.concurrent.thread
 
@@ -24,9 +25,30 @@ class InstallService : Service() {
         val task = synchronized(InstallService) { val next = pending; pending = null; next }
         if (task == null) { if (!running) stopSelf(); return START_NOT_STICKY }
         thread(name = "model-install") {
-            try { task.run(); message = getString(task.successMessage) }
-            catch (e: CancellationException) { message = getString(R.string.cancelled) }
-            catch (t: Throwable) { message = if (cancelled) getString(R.string.cancelled) else getString(task.failureMessage) }
+            try {
+                task.run()
+                errorDetail = ""
+                val completion = if (!deleting && !NativeRuntime.isAvailable() && task.successMessage == R.string.install_complete) {
+                    R.string.install_complete_no_engine
+                } else {
+                    task.successMessage
+                }
+                message = getString(completion)
+            }
+            catch (e: CancellationException) {
+                errorDetail = ""
+                message = getString(R.string.cancelled)
+            }
+            catch (t: Throwable) {
+                if (cancelled) {
+                    errorDetail = ""
+                    message = getString(R.string.cancelled)
+                } else {
+                    Log.e(TAG, "Operation failed", t)
+                    errorDetail = InstallDiagnostics.format(t)
+                    message = ""
+                }
+            }
             finally {
                 synchronized(InstallService) {
                     downloader = null
@@ -39,16 +61,21 @@ class InstallService : Service() {
     }
 
     companion object {
+        private const val TAG = "InstallService"
         @Volatile var deleting = false; private set
         @Volatile var running = false; private set
         @Volatile var cancelled = false; private set
         @Volatile var message = ""; private set
+        @Volatile var errorDetail = ""; private set
         @Volatile private var downloader: SecureDownload? = null
         private data class Operation(val successMessage: Int, val failureMessage: Int, val run: () -> Unit)
         private var pending: Operation? = null
+        @Synchronized fun clearError() { errorDetail = "" }
         @Synchronized fun start(context: Context, successMessage: Int = R.string.install_complete, deletingModel: Boolean = false, task: () -> Unit): Boolean {
             if (running || Model.installing) return false
-            running = true; deleting = deletingModel; cancelled = false; message = context.getString(if (deletingModel) R.string.deleting_model else R.string.installing_model); pending = Operation(successMessage, if (deletingModel) R.string.delete_model_failed else R.string.operation_failed, task)
+            running = true; deleting = deletingModel; cancelled = false; errorDetail = ""
+            message = context.getString(if (deletingModel) R.string.deleting_model else R.string.installing_model)
+            pending = Operation(successMessage, if (deletingModel) R.string.delete_model_failed else R.string.operation_failed, task)
             try {
                 val intent = Intent(context, InstallService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)

@@ -33,7 +33,7 @@
   <string name="about_fork">1.1.0 · Community-Fork · Offline-Sprachausgabe</string>
   <string name="installed_model">Installierte Modelle</string>
   <string name="installed_details">%1$s · %2$.1f MB auf dem Gerät</string>
-  <string name="model_actions">Download-Katalog · 7 Modelle</string>
+  <string name="model_actions">Download-Katalog · 17 Modelle</string>
   <string name="choose_download">Modell herunterladen</string>
   <string name="replacement_help">Mehrere Modelle können gleichzeitig installiert sein. App-Updates behalten installierte Modelle.</string>
   <string name="local_import">Vom Gerät importieren</string>
@@ -74,4 +74,26 @@
     <string name="deleting_model">Modell wird gelöscht…</string>
     <string name="delete_model_complete">Modell gelöscht.</string>
     <string name="delete_model_failed">Löschen des Modells fehlgeschlagen. Die Bereinigung hat den Speicherplatz möglicherweise nicht vollständig freigegeben. Speicher prüfen und erneut versuchen.</string>
+  <string name="hindi">Hindi · 40M</string>
+  <string name="arabic">Arabisch · 40M</string>
+  <string name="dutch">Niederländisch · 40M</string>
+  <string name="finnish">Finnisch · 40M</string>
+  <string name="italian">Italienisch · 40M</string>
+  <string name="japanese">Japanisch · 40M</string>
+  <string name="korean">Koreanisch · 40M</string>
+  <string name="norwegian">Norwegisch · 40M</string>
+  <string name="polish">Polnisch · 40M</string>
+  <string name="swedish">Schwedisch · 40M</string>
+  <string name="search_models_placeholder">Sprache oder Modell suchen…</string>
+  <string name="clear_search">Suche leeren</string>
+  <string name="search_results_count">%1$d / %2$d</string>
+  <string name="no_matching_models">Keine Modelle passen zu „%1$s“.</string>
+  <string name="selected_model_summary">Ausgewählt: %1$s</string>
+  <string name="manage_token">Token ändern</string>
+  <string name="hide_token_editor">Ausblenden</string>
+  <string name="dismiss">Schließen</string>
+  <string name="install_complete_no_engine">Modell heruntergeladen und auf dem Gerät geprüft.</string>
+  <string name="model_installed_no_engine">Installiert · Engine fehlt</string>
+  <string name="native_engine_missing_notice">Die Modell-Checkpoints sind auf dem Gerät verifiziert, aber diese Vorschau-APK enthält nicht die native Rust-Sprachbibliothek (libptts_ffi.so). Für Offline-Sprachausgabe mit android/build.sh erstellen.</string>
+  <string name="preview_needs_native_engine">Die Audiovorschau benötigt die native Sprachbibliothek (libptts_ffi.so), die in dieser Vorschau-APK nicht enthalten ist.</string>
 </resources>

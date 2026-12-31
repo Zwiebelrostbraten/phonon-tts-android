@@ -74,6 +74,7 @@ class SettingsActivity : ComponentActivity() {
                 systemSettings = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
                 confirmReplacement = { replacement.accept(busy()); ui = ui.copy(confirmReplacement = false); refresh() },
                 dismissReplacement = { replacement.cancel(); ui = ui.copy(confirmReplacement = false) },
+                dismissOperationError = { localError = null; InstallService.clearError(); refresh() },
                 licenses = { ui = ui.copy(licenseText = listOf("LICENSE-MIT", "LICENSE-APACHE", "Sonic-LICENSE.txt", "NOTICE.txt", "Voices-NOTICE.txt").joinToString("\n\n") { name -> name + "\n" + assets.open("licenses/$name").bufferedReader().use { it.readText() } }) },
                 dismissLicenses = { ui = ui.copy(licenseText = null) }
             ))
@@ -82,8 +83,15 @@ class SettingsActivity : ComponentActivity() {
     }
     private fun busy() = InstallService.running || Model.installing
     private fun updateTokenStatus() {
-        ui = ui.copy(tokenStatus = try { getString(if (tokenStore.read() != null) R.string.token_saved else R.string.token_none) }
-            catch (_: Exception) { getString(R.string.token_error) })
+        val saved = try { tokenStore.read() != null } catch (_: Exception) { null }
+        ui = ui.copy(
+            hasSavedToken = saved == true,
+            tokenStatus = when (saved) {
+                true -> getString(R.string.token_saved)
+                false -> getString(R.string.token_none)
+                null -> getString(R.string.token_error)
+            }
+        )
     }
     private fun saveToken(): Boolean {
         if (ui.token.isBlank()) { updateTokenStatus(); return false }
@@ -111,6 +119,10 @@ class SettingsActivity : ComponentActivity() {
     }
     private fun speak() {
         if (shownModel == null || busy()) return
+        if (!NativeRuntime.isAvailable()) {
+            ui = ui.copy(previewError = getString(R.string.preview_needs_native_engine))
+            return
+        }
         val requestedText = ui.sample
         val requestedRate = ui.rate / 100f
         val requestedVoice = ui.voices.getOrNull(ui.selectedVoice)
@@ -163,14 +175,16 @@ class SettingsActivity : ComponentActivity() {
             val selected = selectedEntry?.let { entry -> voices.indexOfFirst { (code, speaker) ->
                 code == lang && speaker == BundledVoices.selectedMetadata(this,entry,code)
             } }?.coerceAtLeast(0) ?: 0
-            ui = ui.copy(voices = voices, selectedVoice = selected,
+            ui = ui.copy(voices = voices, selectedVoice = selected, previewError = "",
                 sample = Samples.text[voices.getOrNull(selected)?.first] ?: ui.sample)
         }
-        val status = when (state) {
-            Model.State.NotInstalled -> getString(if(inventory.isEmpty()) R.string.not_installed else R.string.model_ready)
-            Model.State.Loading -> getString(R.string.loading)
-            is Model.State.Failed -> getString(R.string.load_failed, state.message)
-            is Model.State.Ready -> getString(R.string.model_ready)
+        val nativeMissing = !NativeRuntime.isAvailable()
+        val status = when {
+            inventory.isEmpty() -> getString(R.string.not_installed)
+            nativeMissing -> getString(R.string.model_installed_no_engine)
+            state is Model.State.Loading -> getString(R.string.loading)
+            state is Model.State.Failed -> getString(R.string.load_failed, state.message)
+            else -> getString(R.string.model_ready)
         }
         val installed = inventory.map { entry ->
             val label = entry.catalog?.let { getString(it.label) }
@@ -190,7 +204,9 @@ class SettingsActivity : ComponentActivity() {
             installedCatalog = inventory.mapNotNull { it.catalog?.id }.toSet(),
             deleting = InstallService.deleting, ready = selectedEntry != null && !busy(), busy = busy(), loading = state is Model.State.Loading,
             status = if (busy()) getString(if (InstallService.deleting) R.string.deleting_model else R.string.installing_model) else status, error = state is Model.State.Failed,
-            operation = localError ?: InstallService.message,
+            operation = InstallService.message,
+            operationError = localError ?: InstallService.errorDetail,
+            nativeEngineMissing = nativeMissing,
             speaking = ui.speaking && preview?.isSpeaking == true)
     }
     override fun onResume() { super.onResume(); resumed = true; handler.post(poll) }
@@ -209,7 +225,7 @@ class SettingsActivity : ComponentActivity() {
                 finally { app.contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
             }
             if (!started) contentResolver.releasePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        } catch (e: Exception) { localError = getString(R.string.operation_failed) }
+        } catch (e: Exception) { localError = InstallDiagnostics.format(e) }
         refresh()
     }
     /** Copy the files a checkpoint folder needs from the picked folder into [into]. */

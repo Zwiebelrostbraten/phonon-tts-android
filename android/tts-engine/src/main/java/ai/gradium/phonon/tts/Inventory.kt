@@ -68,6 +68,11 @@ object Routing {
     fun choose(models: List<RouteModel>, lang: String, preferred: String?): RouteModel? =
         models.filter { lang in it.languages }.sortedWith(compareBy<RouteModel> { if(it.id == preferred) 0 else 1 }.thenBy { it.languages.size }.thenBy { it.id }).firstOrNull()
     fun systemLanguage(tags: List<String>, installed: List<String>): String? =
-        tags.map { java.util.Locale.forLanguageTag(it).language }.firstOrNull { it in installed } ?: installed.firstOrNull()
+        tags.map {
+            when (val lang = java.util.Locale.forLanguageTag(it).language) {
+                "nb", "nn" -> "no"
+                else -> lang
+            }
+        }.firstOrNull { it in installed } ?: installed.firstOrNull()
     fun voice(id: String, lang: String, speaker: String) = "$id:$lang:$speaker"
 }

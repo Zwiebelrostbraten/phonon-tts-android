@@ -41,4 +41,19 @@ class SettingsStateTest {
         gate.accept(false)
         assertEquals(1, installs)
     }
+    @Test fun catalogFilterMatchesByNameCodeNativeScriptAndLicense() {
+        val hindi = ModelCatalog.all.first { it.id == "phonon-40m-hi" }
+        val japanese = ModelCatalog.all.first { it.id == "phonon-40m-ja" }
+        val englishFree = ModelCatalog.all.first { it.id == "phonon-31m-en" }
+        val en = java.util.Locale.ENGLISH
+        assertTrue(CatalogFilter.matches(hindi, "Hindi · 40M", "", en))
+        assertTrue(CatalogFilter.matches(hindi, "Hindi · 40M", "hindi", en))
+        assertTrue(CatalogFilter.matches(hindi, "Hindi · 40M", "hi", en))
+        assertTrue(CatalogFilter.matches(hindi, "Hindi · 40M", "हिन्दी", en))
+        assertTrue(CatalogFilter.matches(hindi, "Hindi · 40M", "40m hi", en))
+        assertFalse(CatalogFilter.matches(hindi, "Hindi · 40M", "apache", en))
+        assertTrue(CatalogFilter.matches(japanese, "Japanese · 40M", "日本語", en))
+        assertTrue(CatalogFilter.matches(englishFree, "English · 31M (Apache 2.0)", "apache", en))
+        assertFalse(CatalogFilter.matches(hindi, "Hindi · 40M", "klingon", en))
+    }
 }

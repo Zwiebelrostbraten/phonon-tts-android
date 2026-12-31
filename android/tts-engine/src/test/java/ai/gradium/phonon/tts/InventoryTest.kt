@@ -32,17 +32,36 @@ class InventoryTest {
         assertEquals("fr", Model.code("fr-CA"))
         assertEquals("pt", Model.code("pt-BR"))
         assertEquals("de", Model.code("ger"))
-        assertNull(Model.code("ja-JP"))
+        assertEquals("hi", Model.code("hi-IN"))
+        assertEquals("hi", Model.code("hin"))
+        assertEquals("ja", Model.code("ja-JP"))
+        assertEquals("no", Model.code("nb-NO"))
+        assertEquals("ar", Model.code("ara"))
+        assertNull(Model.code("zh-CN"))
+        assertEquals("en", Model.nativeNormalizationLanguage("en"))
+        assertEquals("none", Model.nativeNormalizationLanguage("hi"))
+        assertEquals("none", Model.nativeNormalizationLanguage("ja"))
         assertEquals("fr", Routing.choose(entries,"fr",null)?.id)
         assertEquals("multi", Routing.choose(entries,"fr","multi")?.id)
         assertNull(Routing.choose(entries,"de",null))
         assertEquals("fr", Routing.systemLanguage(listOf("ja-JP","fr-CA"), listOf("en","fr")))
+        assertEquals("no", Routing.systemLanguage(listOf("nb-NO"), listOf("en","no")))
         assertNotEquals(Routing.voice("a","en","default"), Routing.voice("b","en","default"))
     }
     @Test fun catalogComplete() {
-        assertEquals(7, ModelCatalog.all.size)
-        assertEquals(setOf("en","de","fr","es","pt"), ModelCatalog.all.flatMap { it.languages }.toSet())
-        ModelCatalog.all.forEach { m -> assertEquals(4,m.files.size); assertTrue(m.revision.matches(Regex("[a-f0-9]{40}"))); m.files.forEach { assertTrue(it.size > 0); assertEquals(if(it.gitBlob) 40 else 64,it.hash.length) } }
+        assertEquals(17, ModelCatalog.all.size)
+        assertEquals(
+            setOf("en","de","fr","es","pt","hi","ar","nl","fi","it","ja","ko","no","pl","sv"),
+            ModelCatalog.all.flatMap { it.languages }.toSet(),
+        )
+        ModelCatalog.all.forEach { m ->
+            assertEquals(4, m.files.size)
+            assertTrue(m.revision.matches(Regex("[a-f0-9]{40}")))
+            m.files.forEach {
+                assertTrue(it.size > 0)
+                assertEquals(if (it.gitBlob || it.lfsPointer) 40 else 64, it.hash.length)
+            }
+        }
     }
     @Test fun cancellationAndSameIdentityRollbackPreserveAllSentinels() {
         val root = Files.createTempDirectory("transactions").toFile()

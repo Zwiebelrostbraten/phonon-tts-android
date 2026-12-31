@@ -17,7 +17,7 @@ for lang in locales:
     sets[lang] = strings
 base = sets['en']
 assert all(strings['about_fork'].startswith('1.1.0 · ') for strings in sets.values())
-assert len(base) == 74 and 'prefer_language' not in base
+assert len(base) == 96 and 'prefer_language' not in base
 pattern = r'%(?:\d+\$)?[\d.]*[a-zA-Z%]'
 for lang, strings in sets.items():
     assert strings.keys() == base.keys(), f'Key mismatch: {lang}'
@@ -29,15 +29,16 @@ config = ET.parse(res / 'xml/locales_config.xml').getroot()
 assert [e.attrib['{http://schemas.android.com/apk/res/android}name'] for e in config] == locales
 source = (app / 'src/main/java/ai/gradium/phonon/tts/ModelCatalog.kt').read_text()
 pins = json.loads((app / 'src/test/resources/catalog-pins.json').read_text())
-assert source.count('        DownloadModel(') == len(pins) == 7
+assert source.count('        DownloadModel(') == len(pins) == 17
 for model in pins:
     assert f'"{model["id"]}"' in source
     assert f'"gradium/{model["id"]}"' in source
     assert f'"{model["sha"]}"' in source
     for f in model['files']:
-        line = f'ModelFile("{f["name"]}", {f["size"]}, "{f["hash"]}", {str(f["gitBlob"]).lower()})'
+        extra = ', true' if f.get('lfsPointer') else ''
+        line = f'ModelFile("{f["name"]}", {f["size"]}, "{f["hash"]}", {str(f["gitBlob"]).lower()}{extra})'
         assert line in source, (model['id'], f['name'])
-print(f'PASS: {len(base)} strings × 5 locales; format parity; localeConfig; 7 pinned Q8 catalogs with exact sizes and hashes')
+print(f'PASS: {len(base)} strings × 5 locales; format parity; localeConfig; 17 pinned Q8 catalogs with exact sizes and hashes')
 
 # All public assets are pinned, hash-verified, unique, and represented exactly once.
 import hashlib

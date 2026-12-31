@@ -33,7 +33,7 @@
   <string name="about_fork">1.1.0 · Community fork · Offline speech</string>
   <string name="installed_model">Installed models</string>
   <string name="installed_details">%1$s · %2$.1f MB on device</string>
-  <string name="model_actions">Download catalog · 7 models</string>
+  <string name="model_actions">Download catalog · 17 models</string>
   <string name="choose_download">Download a model</string>
   <string name="replacement_help">Install several models alongside each other. App updates preserve installed models.</string>
   <string name="local_import">Import from device</string>
@@ -74,4 +74,26 @@
     <string name="deleting_model">Deleting model…</string>
     <string name="delete_model_complete">Model deleted.</string>
     <string name="delete_model_failed">Model deletion failed. Storage cleanup may not have fully freed storage. Check storage and try again.</string>
+  <string name="hindi">Hindi · 40M</string>
+  <string name="arabic">Arabic · 40M</string>
+  <string name="dutch">Dutch · 40M</string>
+  <string name="finnish">Finnish · 40M</string>
+  <string name="italian">Italian · 40M</string>
+  <string name="japanese">Japanese · 40M</string>
+  <string name="korean">Korean · 40M</string>
+  <string name="norwegian">Norwegian · 40M</string>
+  <string name="polish">Polish · 40M</string>
+  <string name="swedish">Swedish · 40M</string>
+  <string name="search_models_placeholder">Search language or model…</string>
+  <string name="clear_search">Clear search</string>
+  <string name="search_results_count">%1$d / %2$d</string>
+  <string name="no_matching_models">No models match “%1$s”.</string>
+  <string name="selected_model_summary">Selected: %1$s</string>
+  <string name="manage_token">Change token</string>
+  <string name="hide_token_editor">Hide</string>
+  <string name="dismiss">Dismiss</string>
+  <string name="install_complete_no_engine">Model downloaded and verified on device.</string>
+  <string name="model_installed_no_engine">Installed · Engine unavailable</string>
+  <string name="native_engine_missing_notice">Model checkpoints are verified on device, but this preview APK does not include the native Rust speech library (libptts_ffi.so). Build with android/build.sh to enable offline audio synthesis.</string>
+  <string name="preview_needs_native_engine">Audio preview requires the native speech library (libptts_ffi.so), which is not included in this preview APK.</string>
 </resources>

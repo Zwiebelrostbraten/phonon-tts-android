@@ -67,5 +67,15 @@ object Samples {
             "de" to "Dies ist ein Beispiel für Sprachsynthese auf Deutsch.",
             "es" to "Este es un ejemplo de síntesis de voz en español.",
             "pt" to "Este é um exemplo de síntese de voz em português.",
+            "hi" to "यह हिंदी में वाक् संश्लेषण का एक उदाहरण है।",
+            "ar" to "هذا مثال على تحويل النص إلى كلام باللغة العربية.",
+            "nl" to "Dit is een voorbeeld van spraaksynthese in het Nederlands.",
+            "fi" to "Tämä on esimerkki puhesynteesistä suomeksi.",
+            "it" to "Questo è un esempio di sintesi vocale in italiano.",
+            "ja" to "これは日本語の音声合成の例です。",
+            "ko" to "이것은 한국어 음성 합성의 예입니다.",
+            "no" to "Dette er et eksempel på talesyntese på norsk.",
+            "pl" to "To jest przykład syntezy mowy w języku polskim.",
+            "sv" to "Det här är ett exempel på talsyntes på svenska.",
         )
 }
