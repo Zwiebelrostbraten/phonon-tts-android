@@ -11,6 +11,7 @@ import kotlin.concurrent.thread
 
 /** A user-started foreground operation survives activity recreation and screen backgrounding. */
 class InstallService : Service() {
+    private class IncompleteVoices(val languages: List<String>) : Exception()
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "cancel") { cancel(); return START_NOT_STICKY }
@@ -29,6 +30,11 @@ class InstallService : Service() {
                 task.run()
                 errorDetail = ""
                 message = getString(task.successMessage)
+            }
+            catch (e: IncompleteVoices) {
+                // The checkpoint is already committed. Never report a gated model error here.
+                message = ""
+                errorDetail = getString(R.string.voices_incomplete, e.languages.joinToString(", "))
             }
             catch (e: CancellationException) {
                 errorDetail = ""
@@ -81,7 +87,7 @@ class InstallService : Service() {
         }
         internal fun packDownloader(client: SecureDownload) { downloader = client }
         internal fun packProgress(context: Context, done: Long, total: Long) {
-            message = "${context.getString(R.string.download)}: ${done * 100 / total}% (${done / 1024} / ${total / 1024} KiB)"
+            message = "${context.getString(R.string.voice)}: ${done * 100 / total}% (${done / 1024} / ${total / 1024} KiB)"
         }
         fun cancel() { if (deleting) return; cancelled = true; downloader?.cancel() }
         fun checkCancelled() { if (cancelled) throw CancellationException() }
@@ -91,6 +97,15 @@ class InstallService : Service() {
             }
             downloader = client
             Model.install(context, { cancelled }, targetId) { into -> client.download(model, token, into); checkCancelled() }
+            val failed = try {
+                AutoVoices.fetch(model.languages, { VoicePacks.ready(context, it) }, { cancelled }) { language ->
+                    message = "${context.getString(R.string.voice)} · $language"
+                    VoicePacks.download(context, language)
+                }
+            } catch (_: CancellationException) {
+                model.languages.filterNot { VoicePacks.ready(context, it) }
+            }
+            if (failed.isNotEmpty()) throw IncompleteVoices(failed)
         }
     }
 }

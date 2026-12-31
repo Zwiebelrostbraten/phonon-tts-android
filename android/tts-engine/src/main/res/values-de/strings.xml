@@ -108,4 +108,6 @@
     <string name="model_defaults">Standardmodelle</string>
     <string name="system_prosody">Android-Stimmeinstellungen nutzen</string>
     <string name="preview_pitch">Tonhöhe: %d%%</string>
+  <string name="model_with_voices">Modell und Stimmen herunterladen</string>
+  <string name="voices_incomplete">Modell installiert. Stimmen fehlen (%1$s). Unter „Stimme“ erneut herunterladen.</string>
 </resources>

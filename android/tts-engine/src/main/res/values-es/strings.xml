@@ -108,4 +108,6 @@
     <string name="model_defaults">Modelos predeterminados</string>
     <string name="system_prosody">Usar ajustes de voz de Android</string>
     <string name="preview_pitch">Tono: %d%%</string>
+  <string name="model_with_voices">Descargar modelo y voces</string>
+  <string name="voices_incomplete">Modelo instalado. Faltan voces (%1$s). Reintenta la descarga en Voz.</string>
 </resources>

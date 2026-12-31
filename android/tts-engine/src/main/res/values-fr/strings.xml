@@ -108,4 +108,6 @@
     <string name="model_defaults">Modèles par défaut</string>
     <string name="system_prosody">Utiliser les réglages vocaux Android</string>
     <string name="preview_pitch">Hauteur: %d%%</string>
+  <string name="model_with_voices">Télécharger le modèle et les voix</string>
+  <string name="voices_incomplete">Modèle installé. Voix manquantes (%1$s). Réessayez dans Voix.</string>
 </resources>

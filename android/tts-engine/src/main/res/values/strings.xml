@@ -108,4 +108,6 @@
     <string name="model_defaults">Model defaults</string>
     <string name="system_prosody">Use Android voice settings</string>
     <string name="preview_pitch">Pitch: %d%%</string>
+  <string name="model_with_voices">Download model and voices</string>
+  <string name="voices_incomplete">Model installed. Missing voices (%1$s). Retry under Voice.</string>
 </resources>

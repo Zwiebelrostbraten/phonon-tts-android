@@ -108,4 +108,6 @@
     <string name="model_defaults">Modelos padrão</string>
     <string name="system_prosody">Usar ajustes de voz do Android</string>
     <string name="preview_pitch">Tom: %d%%</string>
+  <string name="model_with_voices">Baixar modelo e vozes</string>
+  <string name="voices_incomplete">Modelo instalado. Faltam vozes (%1$s). Tente novamente em Voz.</string>
 </resources>

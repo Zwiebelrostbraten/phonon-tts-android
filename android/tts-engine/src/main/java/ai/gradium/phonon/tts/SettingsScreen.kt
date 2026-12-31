@@ -471,7 +471,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                             enabled = !state.busy && canDownloadSelection(state.selectedModel, filtered.map { it.first }) && (!selectedModel.gated || state.token.isBlank()),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("download_model_button"),
                         ) {
-                            Text(stringResource(R.string.download))
+                            Text(stringResource(R.string.model_with_voices))
                         }
                     }
                 }

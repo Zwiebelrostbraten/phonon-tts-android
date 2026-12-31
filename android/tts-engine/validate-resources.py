@@ -86,4 +86,7 @@ assert activity.count('VoicePacks.download(') == 1
 assert activity.index('downloadPack = {') < activity.index('VoicePacks.download(') < activity.index('selectInstalled = {')
 assert 'shownVoiceGeneration != VoicePacks.generation' in activity
 assert 'preview?.shutdown()' in activity
-print('PASS: voice downloads only in explicit action; preview refresh uses a generation guard')
+service = (app / 'src/main/java/ai/gradium/phonon/tts/InstallService.kt').read_text()
+assert service.index('Model.install(') < service.index('AutoVoices.fetch(') < service.index('VoicePacks.download(')
+assert 'model.languages' in service
+print('PASS: voices follow model installation; manual retry and preview refresh available')
