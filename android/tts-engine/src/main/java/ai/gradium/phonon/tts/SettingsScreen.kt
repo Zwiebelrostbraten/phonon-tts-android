@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -30,7 +31,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
-internal data class InstalledChoice(val id: String, val label: String, val details: String)
+internal data class InstalledChoice(val id: String, val label: String, val details: String, val languages: List<String> = emptyList())
+internal data class LanguageChoice(val code: String, val label: String, val effectiveId: String?)
+internal fun canDownloadSelection(selected: Int, visible: List<Int>) = selected in visible
 internal data class SettingsUiState(
     val installed: List<InstalledChoice> = emptyList(), val selectedInstalled: String? = null, val installedCatalog: Set<String> = emptySet(),
     val deleting: Boolean = false, val ready: Boolean = false, val busy: Boolean = false, val loading: Boolean = false,
@@ -41,7 +44,8 @@ internal data class SettingsUiState(
     val voices: List<Pair<String, String>> = emptyList(), val selectedVoice: Int = 0,
     val sample: String = "", val rate: Int = 100, val speaking: Boolean = false,
     val previewError: String = "", val token: String = "", val tokenStatus: String = "", val hasSavedToken: Boolean = false,
-    val confirmReplacement: Boolean = false, val licenseText: String? = null
+    val confirmReplacement: Boolean = false, val licenseText: String? = null,
+    val automatic: Boolean = true, val languages: List<LanguageChoice> = emptyList(), val failedCatalogId: String? = null
 )
 internal data class SettingsActions(
     val deleteInstalled: (String) -> Unit,
@@ -54,7 +58,8 @@ internal data class SettingsActions(
     val preview: () -> Unit, val stopPreview: () -> Unit, val terms: () -> Unit,
     val systemSettings: () -> Unit, val confirmReplacement: () -> Unit,
     val dismissReplacement: () -> Unit, val dismissOperationError: () -> Unit,
-    val licenses: () -> Unit, val dismissLicenses: () -> Unit
+    val licenses: () -> Unit, val dismissLicenses: () -> Unit,
+    val setAutomatic: (Boolean) -> Unit, val setDefault: (String, String) -> Unit, val openFailedModel: () -> Unit
 )
 
 private val SageLight = lightColorScheme(
@@ -79,9 +84,9 @@ private val SageDark = darkColorScheme(
 internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
     val dark = isSystemInDarkTheme()
     val context = LocalContext.current
-    val localeList = context.resources.configuration.locales
-    val displayLocale = localeList[0] ?: Locale.getDefault()
-    val recommendedLanguage = Routing.systemLanguage((0 until localeList.size()).map { localeList[it].toLanguageTag() }, Model.SUPPORTED)
+    val localeList = LocalConfiguration.current.locales
+    val displayLocale = localeList[0] ?: Locale.ENGLISH
+    val recommendedLanguage = Routing.matchLanguage((0 until localeList.size()).map { localeList[it].toLanguageTag() }, Model.SUPPORTED)
     val colors = if (Build.VERSION.SDK_INT >= 31) {
         if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
     } else if (dark) SageDark else SageLight
@@ -99,7 +104,55 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                 Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = horizontalPadding, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
                     ElevatedCard(Modifier.fillMaxWidth(), colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SectionLabel(stringResource(R.string.models_section))
+                            FilledTonalButton(onClick = { searchQuery = ""; tokenEditorOpen = false; modelsOpen = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("choose_download_button")) { Text(stringResource(R.string.choose_download)) }
+                            if (state.busy || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                            if (state.operation.isNotBlank()) Text(state.operation, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (state.operationError.isNotBlank()) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().testTag("operation_error_banner"),
+                                    shape = MaterialTheme.shapes.medium,
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                ) {
+                                    Column(
+                                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
+                                        Text(
+                                            state.operationError,
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                        )
+                                        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                            if (state.failedCatalogId != null) TextButton(onClick = actions.openFailedModel, modifier = Modifier.heightIn(min = 48.dp).testTag("open_failed_model_button")) { Text(stringResource(R.string.open_failed_model)) }
+                                            TextButton(
+                                                onClick = actions.dismissOperationError,
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("dismiss_error_button"),
+                                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
+                                            ) {
+                                                Text(stringResource(R.string.dismiss))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (state.busy && !state.deleting) OutlinedButton(onClick = actions.cancelInstall, modifier = Modifier.testTag("cancel_install_button")) { Text(stringResource(R.string.cancel)) }
+                            OutlinedButton(onClick = actions.importModel, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("import_model_button")) { Text(stringResource(R.string.local_import)) }
+                            Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            HorizontalDivider()
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.automatic_selection), style = MaterialTheme.typography.titleSmall)
+                                    Text(stringResource(R.string.automatic_selection_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Switch(checked = state.automatic, onCheckedChange = actions.setAutomatic, enabled = !state.busy, modifier = Modifier.testTag("automatic_selection_switch"))
+                            }
+                            if (!state.automatic) state.languages.forEach { language ->
+                                LanguageDefaultSelect(language, state.installed.filter { language.code in it.languages }, actions, !state.busy)
+                            }
                             SectionLabel(stringResource(R.string.installed_model))
+                            if (state.installed.isNotEmpty()) Text(stringResource(R.string.preview_selection_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Surface(shape = MaterialTheme.shapes.medium, color = if (state.error) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer) {
                                     val ink = if (state.error) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
@@ -135,36 +188,6 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                         })
                                 }
                             }
-                            if (state.busy || state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                            if (state.operation.isNotBlank()) Text(state.operation, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (state.operationError.isNotBlank()) {
-                                Surface(
-                                    modifier = Modifier.fillMaxWidth().testTag("operation_error_banner"),
-                                    shape = MaterialTheme.shapes.medium,
-                                    color = MaterialTheme.colorScheme.errorContainer,
-                                ) {
-                                    Column(
-                                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                    ) {
-                                        Text(
-                                            state.operationError,
-                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                        )
-                                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                            TextButton(
-                                                onClick = actions.dismissOperationError,
-                                                modifier = Modifier.heightIn(min = 48.dp).testTag("dismiss_error_button"),
-                                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer),
-                                            ) {
-                                                Text(stringResource(R.string.dismiss))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
                             if (state.nativeEngineMissing && state.installed.isNotEmpty()) {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().testTag("native_engine_notice"),
@@ -179,10 +202,9 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                     )
                                 }
                             }
-                            if (state.busy && !state.deleting) OutlinedButton(onClick = actions.cancelInstall, modifier = Modifier.testTag("cancel_install_button")) { Text(stringResource(R.string.cancel)) }
                         }
                     }
-                    if (state.ready) {
+                    if (state.ready && !state.nativeEngineMissing) {
                         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (dark) .35f else .28f)) {
                             Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                                 SectionLabel(stringResource(R.string.voice_preview))
@@ -202,13 +224,6 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                 if (state.previewError.isNotBlank()) Text(state.previewError, color = MaterialTheme.colorScheme.error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                             }
                         }
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SectionLabel(stringResource(R.string.model_storage))
-                        Text(stringResource(R.string.replacement_help), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FilledTonalButton(onClick = { searchQuery = ""; tokenEditorOpen = false; modelsOpen = true }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("choose_download_button")) { Text(stringResource(R.string.choose_download)) }
-                        OutlinedButton(onClick = actions.importModel, enabled = !state.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("import_model_button")) { Text(stringResource(R.string.local_import)) }
-                        Text(stringResource(R.string.import_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     HorizontalDivider()
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -323,7 +338,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                     onClick = { actions.selectModel(index) },
                                     annotations = listOfNotNull(
                                         if (model.id in state.installedCatalog) stringResource(R.string.already_installed) else null,
-                                        if (model.languages.size == 1 && model.languages.first() == recommendedLanguage) stringResource(R.string.recommended) else null,
+                                        if (recommendedLanguage != null && recommendedLanguage in model.languages) stringResource(R.string.recommended) else null,
                                     ),
                                     badge = badge,
                                 )
@@ -392,7 +407,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                         }
                         Button(
                             onClick = { modelsOpen = false; searchQuery = ""; actions.download() },
-                            enabled = !state.busy && (!selectedModel.gated || state.token.isBlank()),
+                            enabled = !state.busy && canDownloadSelection(state.selectedModel, filtered.map { it.first }) && (!selectedModel.gated || state.token.isBlank()),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("download_model_button"),
                         ) {
                             Text(stringResource(R.string.download))
@@ -418,6 +433,23 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
             title = { Text(stringResource(R.string.licenses)) },
             text = { SelectionContainer { Text(text, Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall) } },
             confirmButton = { TextButton(onClick = actions.dismissLicenses) { Text(stringResource(android.R.string.ok)) } }) }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun LanguageDefaultSelect(language: LanguageChoice, choices: List<InstalledChoice>, actions: SettingsActions, enabled: Boolean) {
+    var expanded by remember(language.code) { mutableStateOf(false) }
+    val selected = choices.firstOrNull { it.id == language.effectiveId }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { if (enabled) expanded = it }) {
+        OutlinedTextField(value = selected?.label.orEmpty(), onValueChange = {}, readOnly = true, enabled = enabled,
+            label = { Text(stringResource(R.string.default_for_language, language.label)) },
+            supportingText = { Text(stringResource(R.string.effective_default)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().testTag("language_default_" + language.code))
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            choices.forEach { choice -> DropdownMenuItem(text = { Text(choice.label) }, onClick = { actions.setDefault(language.code, choice.id); expanded = false }) }
+        }
     }
 }
 
@@ -454,7 +486,7 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
 @Composable private fun VoiceSelect(state: SettingsUiState, actions: SettingsActions) {
     var expanded by remember { mutableStateOf(false) }
     val defaultLabel = stringResource(R.string.default_voice)
-    val displayLocale = LocalContext.current.resources.configuration.locales[0]
+    val displayLocale = LocalConfiguration.current.locales[0] ?: Locale.ENGLISH
     fun label(choice: Pair<String, String>): String {
         val speaker = if (choice.second == "default") defaultLabel else BundledVoices.label(choice.second)
         return "$speaker · ${Locale.forLanguageTag(choice.first).getDisplayLanguage(displayLocale)}"

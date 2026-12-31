@@ -39,8 +39,8 @@ class InventoryTest {
         assertEquals("ar", Model.code("ara"))
         assertNull(Model.code("zh-CN"))
         assertEquals("en", Model.nativeNormalizationLanguage("en"))
-        assertEquals("none", Model.nativeNormalizationLanguage("hi"))
-        assertEquals("none", Model.nativeNormalizationLanguage("ja"))
+        Model.SUPPORTED.forEach { assertEquals(it, Model.nativeNormalizationLanguage(it)) }
+        assertEquals("none", Model.nativeNormalizationLanguage("zz"))
         assertEquals("fr", Routing.choose(entries,"fr",null)?.id)
         assertEquals("multi", Routing.choose(entries,"fr","multi")?.id)
         assertNull(Routing.choose(entries,"de",null))

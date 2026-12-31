@@ -30,7 +30,7 @@
   <string name="preview">Écouter l’aperçu</string>
   <string name="stop_preview">Arrêter l’aperçu</string>
   <string name="licenses">Licences hors ligne</string>
-  <string name="about_fork">1.1.0 · Version communautaire · Synthèse hors ligne</string>
+  <string name="about_fork">1.2.0 · Version communautaire · Synthèse hors ligne</string>
   <string name="installed_model">Modèles installés</string>
   <string name="installed_details">%1$s · %2$.1f MB sur l’appareil</string>
   <string name="model_actions">Catalogue · 17 modèles</string>
@@ -96,4 +96,12 @@
   <string name="model_installed_no_engine">Installé · Moteur absent</string>
   <string name="native_engine_missing_notice">Les fichiers du modèle sont vérifiés sur l’appareil, mais cet APK d’aperçu n’inclut pas la bibliothèque vocale Rust native (libptts_ffi.so). Compilez avec android/build.sh pour activer la synthèse audio hors ligne.</string>
   <string name="preview_needs_native_engine">L’aperçu audio nécessite la bibliothèque vocale native (libptts_ffi.so), absente de cet APK d’aperçu.</string>
+    <string name="models_section">Modèles</string>
+    <string name="automatic_selection">Sélection automatique du modèle</string>
+    <string name="automatic_selection_help">Choisir le meilleur modèle installé pour chaque langue.</string>
+    <string name="preview_selection_help">Touchez un modèle pour écouter ses voix.</string>
+    <string name="default_for_language">Modèle par défaut pour %1$s</string>
+    <string name="effective_default">Modèle par défaut actuellement utilisé</string>
+    <string name="open_failed_model">Ouvrir le modèle sur Hugging Face</string>
+    <string name="gated_access_error">Accès refusé (HTTP 401/403). Acceptez les conditions du modèle et enregistrez un jeton de lecture valide.</string>
 </resources>

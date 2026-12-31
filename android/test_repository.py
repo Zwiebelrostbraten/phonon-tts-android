@@ -11,8 +11,8 @@ class RepositoryContract(unittest.TestCase):
         import xml.etree.ElementTree as ET
         gradle = (ROOT / "android/tts-engine/build.gradle.kts").read_text()
         self.assertIn('applicationId = "io.github.zwiebelrostbraten.phonontts"', gradle)
-        self.assertIn('versionCode = 14', gradle)
-        self.assertIn('versionName = "1.1.0"', gradle)
+        self.assertIn('versionCode = 15', gradle)
+        self.assertIn('versionName = "1.2.0"', gradle)
         self.assertNotIn('signingConfig =', gradle)
         for path in (ROOT / "android/tts-engine/src/main/res").glob("values*/strings.xml"):
             values = {e.attrib['name']: e.text for e in ET.parse(path).getroot()}
@@ -22,6 +22,19 @@ class RepositoryContract(unittest.TestCase):
         for element in manifest.iter():
             name = element.get(ns + 'name', '')
             self.assertFalse(name.startswith('.'), name)
+
+    def test_launcher_mask_safe_and_themed(self):
+        import xml.etree.ElementTree as ET
+        res = ROOT / 'android/tts-engine/src/main/res'
+        ns = '{http://schemas.android.com/apk/res/android}'
+        group = ET.parse(res / 'drawable/ic_launcher_foreground.xml').find('group')
+        if group is None: self.fail("Missing mask-safe group")
+        # Furthest foreground control point is less than 39 units from centre.
+        for axis in 'XY':
+            self.assertEqual(group.get(ns+'pivot'+axis), '54')
+            self.assertLessEqual(float(group.attrib[ns+'scale'+axis]) * 39, 33)
+        themed = ET.parse(res / 'mipmap-anydpi-v33/ic_launcher.xml').find('monochrome')
+        self.assertIsNotNone(themed)
 
     def test_native_build_is_pinned_and_frozen(self):
         toolchain = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())['toolchain']
@@ -64,7 +77,7 @@ class RepositoryContract(unittest.TestCase):
     def test_critical_sources_and_abi(self):
         for path in ["LICENSE-MIT", "LICENSE-APACHE", "android/build.sh", "android/PhononTTS.kt", "android/tts-engine/gradlew", "android/tts-engine/gradle/wrapper/gradle-wrapper.jar", "ptts/tests/fixtures/config.json", "android/tts-engine/src/androidTest/java/ai/gradium/phonon/tts/EngineTest.kt", "android/tts-engine/src/main/assets/voices-manifest.json"]:
             self.assertTrue((ROOT / path).is_file(), path)
-        self.assertEqual(hashlib.sha256((ROOT / "ptts-ffi/include/ptts.h").read_bytes()).hexdigest(), "df199f7a174e2eb935797a12d1f484f9cea097db421cc274c61749e63d7bb3a6")
+        self.assertEqual(hashlib.sha256((ROOT / "ptts-ffi/include/ptts.h").read_bytes()).hexdigest(), "0abb870c4f36d02cf7aa44cda54b6167841f0f3c93006cda28af77b19feb41ea")
 
 if __name__ == "__main__":
     unittest.main()

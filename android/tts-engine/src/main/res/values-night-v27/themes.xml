@@ -1,0 +1,5 @@
+<resources>
+    <style name="Settings" parent="SettingsBase">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

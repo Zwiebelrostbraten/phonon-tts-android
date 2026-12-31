@@ -22,11 +22,12 @@ Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-pt
 
 **Distribution status:** The download link provides the signed **Phonon TTS Community 1.1.0** APK, with a new application ID (`io.github.zwiebelrostbraten.phonontts`), distinct artwork and a dedicated Community release key. It installs alongside the earlier Phonon TTS app; earlier app data is not migrated. Source builds remain unsigned by default. It is not yet listed on F-Droid; see [distribution and signing](docs/f-droid.md).
 
-## Features
+## Features in the 1.2.0 source tree
 
-- Speak English, German, French, Spanish and Portuguese with seven models you can install side by side.
+- Search 17 checkpoints across 15 speech languages, see device-language matches and add models alongside installed ones.
+- Automatically prefer a specialist for each language or switch to independent manual defaults. Previewing a model does not change routing.
 - Choose from 102 downloadable public voices, preview speech and adjust playback speed from 50–200%.
-- Set a default model for each language and remove models individually.
+- Open the exact Hugging Face page after an access denial and remove models individually.
 - Use a Material 3 interface with light and dark themes that follows your Android language settings.
 - Generate speech locally on the CPU; speech text and audio stay on your device.
 
@@ -39,7 +40,7 @@ Phonon TTS Community brings [Gradium Phonon](https://github.com/gradium-ai/xn-pt
 3. Select your model, language and voice, then listen to the sample. Download additional voices if desired.
 4. In Android’s **Text-to-speech output** settings, select this app as your preferred engine.
 
-The initial model download is required (approximately 65–75 MB). The English 31M model uses Apache-2.0; the six 40M models require Hugging Face approval and a read token and are licensed **CC-BY-NC-4.0 for noncommercial use**. See [model access and setup](docs/user-guide.md#models) before downloading them.
+The initial model download is required (approximately 65–75 MB). The English 31M model uses Apache-2.0; the 40M models require Hugging Face approval and a read token and are licensed **CC-BY-NC-4.0 for noncommercial use**. See [model access and setup](docs/user-guide.md#models) before downloading them.
 
 ## Documentation and development
 

@@ -67,14 +67,14 @@ Use harmless sample text and record the device, CPU, Android version, app versio
 
 - Install a distributor-signed build under the new application identity; verify the settings entry opens this app. No old data migration is expected.
 - Download the public English model, select the system TTS engine and play app/system samples offline after installation.
-- Download an optional voice pack, change language/model and confirm routing. Selecting multilingual should update all five defaults.
+- Download an optional voice pack, change language/model and confirm routing. A multilingual preview must not change any defaults. Verify a manual override in one language, toggle automatic on, then off and verify restoration.
 - Test cancellation, model switch during speech, deletion confirmation/cancellation and remaining model/voice availability. Native handle lifecycle and deletion UI need device confirmation.
 - Check light/dark UI, all five locales, accessibility and tempo. Pitch requests should have no effect.
 - In a compatible reader, test API 26+ sentence-position callbacks; do not interpret them as word alignment or promise Kindle compatibility.
 
 ## Repository scope
 
-The Cargo workspace contains only `ptts` (shared inference core and regression fixtures) and `ptts-ffi` (CPU C/JNA interface). Native version remains 0.4.1; the app is 1.1.0, code 14. Shared generic engine code and optional library features remain to avoid changing inference behavior; Android enables only tokenization (`hf`) and the CPU backend. Other platform frontends, desktop commands and upstream automation live in Git history and the [upstream project](https://github.com/gradium-ai/xn-ptts).
+The Cargo workspace contains only `ptts` (shared inference core and regression fixtures) and `ptts-ffi` (CPU C/JNA interface). The CPU runtime is based on [v0.10.2](https://github.com/gradium-ai/xn-ptts/releases/tag/v0.10.2); the app is 1.2.0, code 15. Shared generic engine code and optional library features remain to avoid changing inference behavior; Android enables only tokenization (`hf`) and the CPU backend. Other platform frontends, desktop commands and upstream automation live in Git history and the [upstream project](https://github.com/gradium-ai/xn-ptts).
 
 ## Source map
 

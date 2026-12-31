@@ -12,6 +12,10 @@ internal object SelectionPolicy {
     }
     fun choose(installed: List<RouteModel>, id: String, current: ModelSelection): ModelSelection {
         val entry = installed.singleOrNull { it.id == id } ?: return current
-        return ModelSelection(entry.id, current.defaults + entry.languages.associateWith { entry.id })
+        return current.copy(selected = entry.id)
+    }
+    fun assign(installed: List<RouteModel>, lang: String, id: String, defaults: Map<String, String>): Map<String, String> {
+        if (installed.none { it.id == id && lang in it.languages }) return defaults
+        return defaults + (lang to id)
     }
 }

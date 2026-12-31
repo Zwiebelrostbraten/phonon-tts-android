@@ -70,16 +70,27 @@ class SettingsActivity : ComponentActivity() {
                 importModel = { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), PICK) },
                 cancelInstall = { InstallService.cancel(); stopPreview(); refresh() },
                 preview = { speak() }, stopPreview = { stopPreview() },
-                terms = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ModelCatalog.all[ui.selectedModel].page))) },
+                terms = { openModelPage(ModelCatalog.all[ui.selectedModel].id) },
                 systemSettings = { startActivity(Intent("com.android.settings.TTS_SETTINGS")) },
                 confirmReplacement = { replacement.accept(busy()); ui = ui.copy(confirmReplacement = false); refresh() },
                 dismissReplacement = { replacement.cancel(); ui = ui.copy(confirmReplacement = false) },
                 dismissOperationError = { localError = null; InstallService.clearError(); refresh() },
                 licenses = { ui = ui.copy(licenseText = listOf("LICENSE-MIT", "LICENSE-APACHE", "Sonic-LICENSE.txt", "NOTICE.txt", "Voices-NOTICE.txt").joinToString("\n\n") { name -> name + "\n" + assets.open("licenses/$name").bufferedReader().use { it.readText() } }) },
-                dismissLicenses = { ui = ui.copy(licenseText = null) }
+                dismissLicenses = { ui = ui.copy(licenseText = null) },
+                setAutomatic = { Model.setAutomatic(this, it); refresh() },
+                setDefault = { language, id -> Model.setDefault(this, language, id); refresh() },
+                openFailedModel = { openModelPage(ui.failedCatalogId) }
             ))
         }
         refresh()
+    }
+    private fun openModelPage(id: String?) {
+        val page = ModelCatalog.pageFor(id) ?: return
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(page)))
+        } catch (_: android.content.ActivityNotFoundException) {
+            android.widget.Toast.makeText(this, page, android.widget.Toast.LENGTH_LONG).show()
+        }
     }
     private fun busy() = InstallService.running || Model.installing
     private fun updateTokenStatus() {
@@ -106,7 +117,7 @@ class SettingsActivity : ComponentActivity() {
         val token = try { if (model.gated) tokenStore.read() else null }
             catch (_: Exception) { updateTokenStatus(); return }
         confirmReplacement {
-            InstallService.start(this) { InstallService.download(applicationContext, model, token, Model.entries(this).firstOrNull { it.catalog?.id == model.id }?.id ?: model.id) }
+            InstallService.start(this, catalogId = model.id) { InstallService.download(applicationContext, model, token, Model.entries(this).firstOrNull { it.catalog?.id == model.id }?.id ?: model.id) }
             refresh()
         }
     }
@@ -157,7 +168,7 @@ class SettingsActivity : ComponentActivity() {
         if (!initializedSelection) {
             val current = selectedEntry?.catalog?.id
             val localeList = resources.configuration.locales
-            val systemLang = Routing.systemLanguage((0 until localeList.size()).map { localeList[it].toLanguageTag() },Model.SUPPORTED)
+            val systemLang = Routing.matchLanguage((0 until localeList.size()).map { localeList[it].toLanguageTag() },Model.SUPPORTED)
             val recommended = ModelCatalog.all.firstOrNull { it.languages == listOf(systemLang) }?.id
             ui = ui.copy(selectedModel = initialModelSelection(ModelCatalog.all.map { it.id == (current ?: recommended) }))
             initializedSelection = true
@@ -193,7 +204,7 @@ class SettingsActivity : ComponentActivity() {
             val defaults = Model.preferredLanguages(this,entry.id)
             val details = getString(R.string.installed_details,entry.languages.joinToString(", "),size / 1_000_000.0) +
                 if(defaults.isEmpty()) "" else "\n" + getString(R.string.language_defaults,defaults.joinToString(", "))
-            InstalledChoice(entry.id,label,details)
+            InstalledChoice(entry.id,label,details,entry.languages)
         }
         val packLanguage = ui.voices.getOrNull(ui.selectedVoice)?.first
         val packEntries = packLanguage?.let { VoicePacks.entries(this, it) }.orEmpty()
@@ -207,6 +218,9 @@ class SettingsActivity : ComponentActivity() {
             operation = InstallService.message,
             operationError = localError ?: InstallService.errorDetail,
             nativeEngineMissing = nativeMissing,
+            automatic = Model.automatic(this),
+            languages = Model.languages(this).map { code -> LanguageChoice(code, java.util.Locale.forLanguageTag(code).getDisplayLanguage(resources.configuration.locales[0]), Model.route(this, code, inventory)?.id) },
+            failedCatalogId = if (localError == null) InstallService.failedCatalogId else null,
             speaking = ui.speaking && preview?.isSpeaking == true)
     }
     override fun onResume() { super.onResume(); resumed = true; handler.post(poll) }

@@ -50,6 +50,7 @@ internal object CatalogFilter {
 }
 
 object ModelCatalog {
+    fun pageFor(id: String?): String? = all.firstOrNull { it.id == id }?.page
     val all = listOf(
         DownloadModel("phonon-31m-en", listOf("en"), R.string.english_free, "gradium/phonon-31m-en", "92741c5b07d085ff840e26fea8ce43110b87852f", false, listOf(
             ModelFile("config.json", 4634, "11cfeb2513febe31358a8ff942093e0b2c28710a", true),

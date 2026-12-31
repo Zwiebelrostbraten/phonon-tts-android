@@ -1,7 +1,9 @@
 Phonon TTS Community Android fork
 https://github.com/Zwiebelrostbraten/phonon-tts-android
 Based on https://github.com/gradium-ai/xn-ptts (MIT OR Apache-2.0).
-Not an official Gradium release.
+Not an official Gradium release. Runtime based on Gradium xn-ptts v0.10.2.
+Model search, language hints and additional catalogs adapted from Shriman Keshri’s fork:
+https://github.com/shrimansoft/phonon-tts-android/tree/5cf79dc (MIT OR Apache-2.0).
 
 Sonic by Bill Cox, Apache-2.0.
 Source: https://github.com/waywardgeek/sonic
@@ -13,7 +15,7 @@ https://github.com/java-native-access/jna
 
 Model weights are downloaded separately; they are not bundled in this APK.
 English: gradium/phonon-31m-en, Apache-2.0.
-German: gradium/phonon-40m-de, CC-BY-NC-4.0.
+Single-language gradium/phonon-40m checkpoints (ar/de/en/es/fi/fr/hi/it/ja/ko/nl/no/pl/pt/sv): CC-BY-NC-4.0.
 Multilingual: gradium/phonon-40m-multilingual, CC-BY-NC-4.0.
 Model attribution: Gradium, https://huggingface.co/gradium
 Gated models require the user's own approval and read token.

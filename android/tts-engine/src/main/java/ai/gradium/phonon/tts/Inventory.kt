@@ -65,14 +65,19 @@ object Routing {
         voices.firstOrNull { voice(it.id,it.lang,it.speaker) == name } ?: voices.firstOrNull {
             preferred[it.lang] == it.id && (it.alias == name || "${it.lang}-${it.speaker}" == name)
         }
-    fun choose(models: List<RouteModel>, lang: String, preferred: String?): RouteModel? =
-        models.filter { lang in it.languages }.sortedWith(compareBy<RouteModel> { if(it.id == preferred) 0 else 1 }.thenBy { it.languages.size }.thenBy { it.id }).firstOrNull()
-    fun systemLanguage(tags: List<String>, installed: List<String>): String? =
+    fun choose(models: List<RouteModel>, lang: String, preferred: String?, automatic: Boolean = false): RouteModel? =
+        models.filter { lang in it.languages }.sortedWith(compareBy<RouteModel> { if(!automatic && it.id == preferred) 0 else 1 }.thenBy { it.languages.size }
+            // Gradium blind English listening results: 40m-en 2117, 31m-en 2098.
+            .thenBy { when (it.id) { "phonon-40m-en" -> 0; "phonon-31m-en" -> 1; else -> 2 } }
+            .thenBy { it.id }).firstOrNull()
+    fun matchLanguage(tags: List<String>, installed: List<String>): String? =
         tags.map {
             when (val lang = java.util.Locale.forLanguageTag(it).language) {
                 "nb", "nn" -> "no"
                 else -> lang
             }
-        }.firstOrNull { it in installed } ?: installed.firstOrNull()
+        }.firstOrNull { it in installed }
+    fun systemLanguage(tags: List<String>, installed: List<String>): String? =
+        matchLanguage(tags, installed) ?: installed.firstOrNull()
     fun voice(id: String, lang: String, speaker: String) = "$id:$lang:$speaker"
 }

@@ -30,7 +30,7 @@
   <string name="preview">Ouvir prévia</string>
   <string name="stop_preview">Parar prévia</string>
   <string name="licenses">Licenças offline</string>
-  <string name="about_fork">1.1.0 · Versão comunitária · Voz offline</string>
+  <string name="about_fork">1.2.0 · Versão comunitária · Voz offline</string>
   <string name="installed_model">Modelos instalados</string>
   <string name="installed_details">%1$s · %2$.1f MB no dispositivo</string>
   <string name="model_actions">Catálogo · 17 modelos</string>
@@ -96,4 +96,12 @@
   <string name="model_installed_no_engine">Instalado · Motor indisponível</string>
   <string name="native_engine_missing_notice">Os arquivos do modelo foram verificados no dispositivo, mas este APK de prévia não inclui a biblioteca de voz Rust nativa (libptts_ffi.so). Compile com android/build.sh para ativar a síntese de áudio offline.</string>
   <string name="preview_needs_native_engine">A prévia de áudio requer a biblioteca de voz nativa (libptts_ffi.so), que não está incluída neste APK de prévia.</string>
+    <string name="models_section">Modelos</string>
+    <string name="automatic_selection">Seleção automática de modelo</string>
+    <string name="automatic_selection_help">Escolher o melhor modelo instalado para cada idioma.</string>
+    <string name="preview_selection_help">Toque num modelo para ouvir as suas vozes.</string>
+    <string name="default_for_language">Predefinição para %1$s</string>
+    <string name="effective_default">Modelo predefinido atualmente utilizado</string>
+    <string name="open_failed_model">Abrir modelo no Hugging Face</string>
+    <string name="gated_access_error">Acesso negado (HTTP 401/403). Aceite os termos do modelo e guarde um token de leitura válido.</string>
 </resources>

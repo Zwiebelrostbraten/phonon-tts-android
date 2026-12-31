@@ -30,7 +30,7 @@
   <string name="preview">Vorschau sprechen</string>
   <string name="stop_preview">Vorschau stoppen</string>
   <string name="licenses">Lizenzen (offline)</string>
-  <string name="about_fork">1.1.0 · Community-Fork · Offline-Sprachausgabe</string>
+  <string name="about_fork">1.2.0 · Community-Fork · Offline-Sprachausgabe</string>
   <string name="installed_model">Installierte Modelle</string>
   <string name="installed_details">%1$s · %2$.1f MB auf dem Gerät</string>
   <string name="model_actions">Download-Katalog · 17 Modelle</string>
@@ -96,4 +96,12 @@
   <string name="model_installed_no_engine">Installiert · Engine fehlt</string>
   <string name="native_engine_missing_notice">Die Modell-Checkpoints sind auf dem Gerät verifiziert, aber diese Vorschau-APK enthält nicht die native Rust-Sprachbibliothek (libptts_ffi.so). Für Offline-Sprachausgabe mit android/build.sh erstellen.</string>
   <string name="preview_needs_native_engine">Die Audiovorschau benötigt die native Sprachbibliothek (libptts_ffi.so), die in dieser Vorschau-APK nicht enthalten ist.</string>
+    <string name="models_section">Modelle</string>
+    <string name="automatic_selection">Automatische Modellauswahl</string>
+    <string name="automatic_selection_help">Das beste installierte Modell für jede Sprache wählen.</string>
+    <string name="preview_selection_help">Tippe auf ein Modell, um seine Stimmen anzuhören.</string>
+    <string name="default_for_language">Standard für %1$s</string>
+    <string name="effective_default">Aktuell verwendetes Standardmodell</string>
+    <string name="open_failed_model">Modell auf Hugging Face öffnen</string>
+    <string name="gated_access_error">Zugriff verweigert (HTTP 401/403). Akzeptiere die Modellbedingungen und speichere ein gültiges Lesetoken.</string>
 </resources>

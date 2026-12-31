@@ -12,7 +12,11 @@ object InstallDiagnostics {
     private val tokenPattern = Regex("""hf_[A-Za-z0-9_-]+""")
     private val bearerPattern = Regex("""Bearer\s+\S+""", RegexOption.IGNORE_CASE)
 
+    internal fun isAccessDenied(throwable: Throwable): Boolean =
+        generateSequence(throwable) { it.cause }.take(6).any { it.message?.contains("401/403") == true }
+
     fun format(throwable: Throwable): String {
+        if (isAccessDenied(throwable)) return "Access denied (HTTP 401/403): accept the model terms on Hugging Face and save a valid read token."
         val chain = generateSequence(throwable) { it.cause }.take(6).toList()
         if (chain.any { it is UnsatisfiedLinkError || it is NoClassDefFoundError || it is ExceptionInInitializerError }) {
             return "Native speech engine (libptts_ffi.so) is missing from this APK build."

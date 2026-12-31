@@ -33,11 +33,25 @@ Permission to install from a browser or file manager differs from a harmful-app 
 | [phonon-40m-fr](https://huggingface.co/gradium/phonon-40m-fr) | French | CC-BY-NC-4.0 · gated |
 | [phonon-40m-es](https://huggingface.co/gradium/phonon-40m-es) | Spanish | CC-BY-NC-4.0 · gated |
 | [phonon-40m-pt](https://huggingface.co/gradium/phonon-40m-pt) | Portuguese | CC-BY-NC-4.0 · gated |
-| [phonon-40m-multilingual](https://huggingface.co/gradium/phonon-40m-multilingual) | All five | CC-BY-NC-4.0 · gated |
+| [phonon-40m-multilingual](https://huggingface.co/gradium/phonon-40m-multilingual) | English, German, French, Spanish, Portuguese | CC-BY-NC-4.0 · gated |
+| [phonon-40m-ar](https://huggingface.co/gradium/phonon-40m-ar) | Arabic | CC-BY-NC-4.0 · gated |
+| [phonon-40m-nl](https://huggingface.co/gradium/phonon-40m-nl) | Dutch | CC-BY-NC-4.0 · gated |
+| [phonon-40m-fi](https://huggingface.co/gradium/phonon-40m-fi) | Finnish | CC-BY-NC-4.0 · gated |
+| [phonon-40m-hi](https://huggingface.co/gradium/phonon-40m-hi) | Hindi | CC-BY-NC-4.0 · gated |
+| [phonon-40m-it](https://huggingface.co/gradium/phonon-40m-it) | Italian | CC-BY-NC-4.0 · gated |
+| [phonon-40m-ja](https://huggingface.co/gradium/phonon-40m-ja) | Japanese | CC-BY-NC-4.0 · gated |
+| [phonon-40m-ko](https://huggingface.co/gradium/phonon-40m-ko) | Korean | CC-BY-NC-4.0 · gated |
+| [phonon-40m-no](https://huggingface.co/gradium/phonon-40m-no) | Norwegian | CC-BY-NC-4.0 · gated |
+| [phonon-40m-pl](https://huggingface.co/gradium/phonon-40m-pl) | Polish | CC-BY-NC-4.0 · gated |
+| [phonon-40m-sv](https://huggingface.co/gradium/phonon-40m-sv) | Swedish | CC-BY-NC-4.0 · gated |
 
 For each gated model, request access and personally accept its terms on the linked Hugging Face page, then wait for approval. Create a Hugging Face **read** token and explicitly save it in the app. Approval for one checkpoint does not grant access to the others. The 40M models are restricted to noncommercial use with attribution; code licensing does not override model terms.
 
-Models include a default voice and download approximately 65 MB (31M) or 75 MB (40M). No model weights are in the APK. Selecting a model sets it as the default for **every language it supports**: multilingual changes all five defaults, while unrelated language defaults stay intact. Selection does not translate text.
+Models include a default voice and download approximately 65 MB (31M) or 75 MB (40M). No model weights are in the APK. In 1.2.0, add models from the library above the installed list. Search by model ID or language (including its native name). If a gated download is denied, use the button in the error to open that specific model’s terms. Accepting them is always your choice.
+
+**Automatic model selection** uses installed models only. A single-language checkpoint takes priority over a multilingual one. For English, the order is 40M English → 31M English → multilingual. [Gradium’s English comparison](https://huggingface.co/gradium/phonon-40m-en#benchmarks) favors 40M in blind listening (2117 vs 2098 Elo), but 31M has fewer errors on the hard set (1.5% vs 2.3%). For structured text, consider choosing 31M manually.
+
+Turn automatic selection off to set defaults independently by language. Saved manual choices survive switching back and forth. A missing choice falls back to a compatible installed model. Selecting a model for preview does not rewrite defaults. A reader that explicitly requests a particular voice overrides these defaults. The engine does not detect or translate text.
 
 Delete an installed model with its delete icon and confirm the named entry. Other models, shared voice packs and the saved token remain. Local checkpoint import is also available; declared checkpoint languages determine availability.
 
@@ -58,7 +72,7 @@ A saved Hugging Face token is masked and encrypted using AndroidKeyStore AES/GCM
 | Symptom | Check |
 |---|---|
 | A voice is missing | Download the pack for that spoken language; only available voices are advertised. |
-| Wrong model for a language | Select the intended model again. Multilingual selection changes all five defaults. Check the reader’s language and explicit voice too. |
+| Wrong model for a language | Turn automatic selection off and check the language’s default. Check the reader’s language and explicit voice too. |
 | Model loading takes time | Loading and switching need CPU time and enough RAM for one checkpoint. No phone speed guarantee is implied. |
 | An update will not install | Verify its source and signing compatibility. A build made elsewhere may have a different key. Keep existing app data while investigating. |
 | Reader highlighting is absent | The reader must use API 26+ sentence range callbacks; word-precise highlighting is unavailable. |

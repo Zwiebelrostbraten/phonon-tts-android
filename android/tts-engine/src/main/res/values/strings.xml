@@ -30,7 +30,7 @@
   <string name="preview">Speak preview</string>
   <string name="stop_preview">Stop preview</string>
   <string name="licenses">Offline licenses</string>
-  <string name="about_fork">1.1.0 · Community fork · Offline speech</string>
+  <string name="about_fork">1.2.0 · Community fork · Offline speech</string>
   <string name="installed_model">Installed models</string>
   <string name="installed_details">%1$s · %2$.1f MB on device</string>
   <string name="model_actions">Download catalog · 17 models</string>
@@ -96,4 +96,12 @@
   <string name="model_installed_no_engine">Installed · Engine unavailable</string>
   <string name="native_engine_missing_notice">Model checkpoints are verified on device, but this preview APK does not include the native Rust speech library (libptts_ffi.so). Build with android/build.sh to enable offline audio synthesis.</string>
   <string name="preview_needs_native_engine">Audio preview requires the native speech library (libptts_ffi.so), which is not included in this preview APK.</string>
+    <string name="models_section">Models</string>
+    <string name="automatic_selection">Automatic model selection</string>
+    <string name="automatic_selection_help">Choose the best installed model for each language.</string>
+    <string name="preview_selection_help">Tap a model to preview its voices.</string>
+    <string name="default_for_language">Default for %1$s</string>
+    <string name="effective_default">Current effective default</string>
+    <string name="open_failed_model">Open model on Hugging Face</string>
+    <string name="gated_access_error">Access denied (HTTP 401/403). Accept the model terms and save a valid read token.</string>
 </resources>

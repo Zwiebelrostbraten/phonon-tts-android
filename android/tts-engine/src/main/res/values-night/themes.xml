@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Settings" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="SettingsBase" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:colorAccent">#A0D5C5</item>
         <item name="android:windowBackground">#121715</item>
@@ -8,6 +8,6 @@
         <item name="android:statusBarColor">#121715</item>
         <item name="android:navigationBarColor">#121715</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
+    <style name="Settings" parent="SettingsBase" />
 </resources>

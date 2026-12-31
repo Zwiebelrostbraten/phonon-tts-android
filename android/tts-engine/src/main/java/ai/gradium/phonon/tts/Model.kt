@@ -27,7 +27,7 @@ object NativeRuntime {
 
 object Model {
     val SUPPORTED = listOf("en", "fr", "de", "es", "pt", "hi", "ar", "nl", "fi", "it", "ja", "ko", "no", "pl", "sv")
-    private val NORMALIZED = setOf("en", "fr", "de", "es", "pt")
+    private val NORMALIZED = SUPPORTED.toSet()
     fun nativeNormalizationLanguage(language: String?): String = language?.takeIf { it in NORMALIZED } ?: "none"
     /** Every native operation, including synthesis and close, owns this lock. Never lock a handle. */
     val lifecycle = Any()
@@ -66,24 +66,37 @@ object Model {
         val entries = entries(context)
         return entries.firstOrNull { it.id == prefs(context).getString("selected",null) } ?: route(context,systemLanguage(context),entries) ?: entries.firstOrNull()
     }
+    private fun routes(entries: List<Entry>) = entries.map { RouteModel(it.id, it.languages) }
+    private fun manualDefaults(context: Context) = prefs(context).all.mapNotNull { (key, value) ->
+        if (key.startsWith("language-") && value is String) key.removePrefix("language-") to value else null
+    }.toMap()
     fun select(context: Context, id: String) {
         val preferences = prefs(context)
-        val current = ModelSelection(preferences.getString("selected", null),
-            preferences.all.mapNotNull { (key, value) ->
-                if (key.startsWith("language-") && value is String) key.removePrefix("language-") to value else null
-            }.toMap())
-        val next = SelectionPolicy.choose(entries(context).map { RouteModel(it.id, it.languages) }, id, current)
-        if (next === current) return // Unknown installed identity: no writes and no native load.
-        preferences.edit().apply {
-            putString("selected", next.selected)
-            next.defaults.forEach { (language, model) -> putString("language-$language", model) }
-        }.apply()
+        val current = ModelSelection(preferences.getString("selected", null), manualDefaults(context))
+        val next = SelectionPolicy.choose(routes(entries(context)), id, current)
+        if (next === current) return
+        preferences.edit().putString("selected", next.selected).apply()
         load(context)
     }
-    fun preferredLanguages(context: Context, id: String) = SUPPORTED.filter { prefs(context).getString("language-$it",null) == id }
+    // Manual choices (including existing 1.1 preferences) survive switching to automatic mode.
+    fun automatic(context: Context) = prefs(context).getBoolean("automatic", true)
+    fun setAutomatic(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean("automatic", enabled).apply()
+    }
+    fun setDefault(context: Context, lang: String, id: String) = synchronized(lifecycle) {
+        if (!automatic(context)) {
+            val current = manualDefaults(context)
+            val next = SelectionPolicy.assign(routes(entries(context)), lang, id, current)
+            if (next != current) prefs(context).edit().putString("language-$lang", next.getValue(lang)).apply()
+        }
+    }
+    fun preferredLanguages(context: Context, id: String): List<String> {
+        val entries = entries(context)
+        return entries.firstOrNull { it.id == id }?.languages.orEmpty().filter { route(context, it, entries)?.id == id }
+    }
     fun route(context: Context, lang: String?, entries: List<Entry> = entries(context)): Entry? {
-        if(lang == null) return null
-        val chosen = Routing.choose(entries.map { RouteModel(it.id,it.languages) },lang,prefs(context).getString("language-$lang",null))
+        if (lang == null) return null
+        val chosen = Routing.choose(routes(entries), lang, prefs(context).getString("language-$lang", null), automatic(context))
         return entries.firstOrNull { it.id == chosen?.id }
     }
     fun systemLanguage(context: Context): String? {
@@ -146,6 +159,7 @@ object Model {
         } catch(t: Throwable) { state = State.Failed(InstallDiagnostics.format(t)); null }
     }
     fun install(context: Context, cancelled: () -> Boolean = { false }, id: String = "custom-" + java.util.UUID.randomUUID(), fill: (File) -> Unit) = synchronized(installLock) {
+        check(NativeRuntime.isAvailable()) { context.getString(R.string.preview_needs_native_engine) }
         entries(context) // establish a recovery snapshot before creating transaction markers
         installing = true
         val target = Inventory(context.filesDir).target(id)
@@ -179,13 +193,8 @@ object Model {
                     Inventory(context.filesDir).commit(id,staging,cancelled) {
                         if(cancelled()) throw java.util.concurrent.CancellationException()
                         val languages = ModelCatalog.all.firstOrNull { it.id == id }?.languages ?: checkpointLanguages(target)
-                        if (NativeRuntime.isAvailable()) {
-                            val loaded = activate(context, Entry(id, target, languages, null))
-                            check(loaded != null) { (state as? State.Failed)?.message ?: context.getString(R.string.activation_error) }
-                        } else {
-                            verifyCheckpointOffline(target)
-                            state = State.NativeUnavailable(id, languages)
-                        }
+                        val loaded = activate(context, Entry(id, target, languages, null))
+                        check(loaded != null) { (state as? State.Failed)?.message ?: context.getString(R.string.activation_error) }
                         if(cancelled()) { close(); throw java.util.concurrent.CancellationException() }
                     }
                     snapshot = discover(context)

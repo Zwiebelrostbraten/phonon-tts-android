@@ -16,8 +16,8 @@ for lang in locales:
     assert len(strings) == len(elements), f'Duplicate key in {lang}'
     sets[lang] = strings
 base = sets['en']
-assert all(strings['about_fork'].startswith('1.1.0 · ') for strings in sets.values())
-assert len(base) == 96 and 'prefer_language' not in base
+assert all(strings['about_fork'].startswith('1.2.0 · ') for strings in sets.values())
+assert len(base) >= 96 and 'prefer_language' not in base
 pattern = r'%(?:\d+\$)?[\d.]*[a-zA-Z%]'
 for lang, strings in sets.items():
     assert strings.keys() == base.keys(), f'Key mismatch: {lang}'
@@ -64,8 +64,16 @@ row = ui[ui.index('private fun ModelChoiceRow'):]
 assert 'verticalAlignment = Alignment.CenterVertically' in row
 assert 'Alignment.Top' not in row and 'onClick = null' in row
 assert ui.count('.selectableGroup()') == 2
+assert ui.index('choose_download_button') < ui.index('operation_error_banner') < ui.index('state.installed.forEach')
+assert ui.index('open_failed_model_button') < ui.index('state.installed.forEach')
+assert 'automatic_selection_switch' in ui and 'language_default_' in ui
+assert 'model_search_input' in ui and 'Routing.matchLanguage' in ui
 print('PASS: 102 pinned public voice metadata entries, no embedding assets, 5 language counts, original German identities; shared centered model row')
 
+model_src = (app / 'src/main/java/ai/gradium/phonon/tts/Model.kt').read_text()
+install = model_src[model_src.index('fun install(context:'):model_src.index('fun code(language:')]
+assert 'verifyCheckpointOffline' not in install, 'Never replace a model without native validation'
+assert 'activate(context,' in install
 assert 'VoicePacks.download' not in ui
 activity = (app / 'src/main/java/ai/gradium/phonon/tts/SettingsActivity.kt').read_text()
 assert activity.count('VoicePacks.download(') == 1

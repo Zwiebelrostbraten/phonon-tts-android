@@ -28,12 +28,7 @@ class InstallService : Service() {
             try {
                 task.run()
                 errorDetail = ""
-                val completion = if (!deleting && !NativeRuntime.isAvailable() && task.successMessage == R.string.install_complete) {
-                    R.string.install_complete_no_engine
-                } else {
-                    task.successMessage
-                }
-                message = getString(completion)
+                message = getString(task.successMessage)
             }
             catch (e: CancellationException) {
                 errorDetail = ""
@@ -45,7 +40,8 @@ class InstallService : Service() {
                     message = getString(R.string.cancelled)
                 } else {
                     Log.e(TAG, "Operation failed", t)
-                    errorDetail = InstallDiagnostics.format(t)
+                    failedCatalogId = task.catalogId?.takeIf { InstallDiagnostics.isAccessDenied(t) }
+                    errorDetail = if (failedCatalogId != null) getString(R.string.gated_access_error) else InstallDiagnostics.format(t)
                     message = ""
                 }
             }
@@ -67,15 +63,16 @@ class InstallService : Service() {
         @Volatile var cancelled = false; private set
         @Volatile var message = ""; private set
         @Volatile var errorDetail = ""; private set
+        @Volatile var failedCatalogId: String? = null; private set
         @Volatile private var downloader: SecureDownload? = null
-        private data class Operation(val successMessage: Int, val failureMessage: Int, val run: () -> Unit)
+        private data class Operation(val successMessage: Int, val failureMessage: Int, val catalogId: String?, val run: () -> Unit)
         private var pending: Operation? = null
-        @Synchronized fun clearError() { errorDetail = "" }
-        @Synchronized fun start(context: Context, successMessage: Int = R.string.install_complete, deletingModel: Boolean = false, task: () -> Unit): Boolean {
+        @Synchronized fun clearError() { errorDetail = ""; failedCatalogId = null }
+        @Synchronized fun start(context: Context, successMessage: Int = R.string.install_complete, deletingModel: Boolean = false, catalogId: String? = null, task: () -> Unit): Boolean {
             if (running || Model.installing) return false
-            running = true; deleting = deletingModel; cancelled = false; errorDetail = ""
+            running = true; deleting = deletingModel; cancelled = false; errorDetail = ""; failedCatalogId = null
             message = context.getString(if (deletingModel) R.string.deleting_model else R.string.installing_model)
-            pending = Operation(successMessage, if (deletingModel) R.string.delete_model_failed else R.string.operation_failed, task)
+            pending = Operation(successMessage, if (deletingModel) R.string.delete_model_failed else R.string.operation_failed, catalogId, task)
             try {
                 val intent = Intent(context, InstallService::class.java)
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
