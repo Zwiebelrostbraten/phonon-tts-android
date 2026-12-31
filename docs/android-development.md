@@ -74,7 +74,7 @@ Use harmless sample text and record the device, CPU, Android version, app versio
 
 ## Repository scope
 
-The Cargo workspace contains only `ptts` (shared inference core and regression fixtures) and `ptts-ffi` (CPU C/JNA interface). The CPU runtime is based on [v0.10.2](https://github.com/gradium-ai/xn-ptts/releases/tag/v0.10.2); the app is 1.2.0, code 15. Shared generic engine code and optional library features remain to avoid changing inference behavior; Android enables only tokenization (`hf`) and the CPU backend. Other platform frontends, desktop commands and upstream automation live in Git history and the [upstream project](https://github.com/gradium-ai/xn-ptts).
+The Cargo workspace contains only `ptts` (shared inference core and regression fixtures) and `ptts-ffi` (CPU C/JNA interface). The CPU runtime is based on [v0.10.2](https://github.com/gradium-ai/xn-ptts/releases/tag/v0.10.2); the app is 1.2.1, code 16. Shared generic engine code and optional library features remain to avoid changing inference behavior; Android enables only tokenization (`hf`) and the CPU backend. Other platform frontends, desktop commands and upstream automation live in Git history and the [upstream project](https://github.com/gradium-ai/xn-ptts).
 
 ## Source map
 

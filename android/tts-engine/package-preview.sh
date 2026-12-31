@@ -35,7 +35,7 @@ with zipfile.ZipFile(apk) as archive:
     assert archive.getinfo('assets/licenses/German-Voices-NOTICE.txt').file_size > 100
     for name in ['LICENSE-MIT' ,'LICENSE-APACHE','Sonic-LICENSE.txt','NOTICE.txt']:
         assert archive.getinfo(f'assets/licenses/{name}').file_size > 100
-out = destination / 'Phonon-TTS-Community-v1.2.0-unsigned.apk'
+out = destination / 'Phonon-TTS-Community-v1.2.1-unsigned.apk'
 shutil.copy2(apk,out)
 sha = hashlib.sha256(out.read_bytes()).hexdigest()
 checksum = out.with_name(out.name + '.sha256')
@@ -45,6 +45,6 @@ print(out)
 print(checksum.read_text(),end='')
 PY
 
-"${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/data/android/sdk}}/build-tools/36.0.0/zipalign" -c -P 16 4 "$ARTIFACT_DIR/Phonon-TTS-Community-v1.2.0-unsigned.apk"
+"${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/opt/data/android/sdk}}/build-tools/36.0.0/zipalign" -c -P 16 4 "$ARTIFACT_DIR/Phonon-TTS-Community-v1.2.1-unsigned.apk"
 
-python3 "$APP_DIR/verify-apk.py" "$ARTIFACT_DIR/Phonon-TTS-Community-v1.2.0-unsigned.apk"
+python3 "$APP_DIR/verify-apk.py" "$ARTIFACT_DIR/Phonon-TTS-Community-v1.2.1-unsigned.apk"

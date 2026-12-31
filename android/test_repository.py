@@ -11,8 +11,8 @@ class RepositoryContract(unittest.TestCase):
         import xml.etree.ElementTree as ET
         gradle = (ROOT / "android/tts-engine/build.gradle.kts").read_text()
         self.assertIn('applicationId = "io.github.zwiebelrostbraten.phonontts"', gradle)
-        self.assertIn('versionCode = 15', gradle)
-        self.assertIn('versionName = "1.2.0"', gradle)
+        self.assertIn('versionCode = 16', gradle)
+        self.assertIn('versionName = "1.2.1"', gradle)
         self.assertNotIn('signingConfig =', gradle)
         for path in (ROOT / "android/tts-engine/src/main/res").glob("values*/strings.xml"):
             values = {e.attrib['name']: e.text for e in ET.parse(path).getroot()}
