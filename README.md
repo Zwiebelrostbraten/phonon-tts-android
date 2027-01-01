@@ -17,6 +17,15 @@
 
 Listen to ebooks, articles and navigation directions in apps that use Android’s system text-to-speech (TTS) engine. Once you download a model, Phonon reads aloud on your device. Your text and audio stay on your phone. This independent app uses [Gradium Phonon](https://github.com/gradium-ai/xn-ptts).
 
+## Features
+
+- **Offline playback:** Listen without an internet connection after setup. Compatible readers can highlight the current sentence as Phonon speaks.
+- **Voice previews:** Try different voices with your own text and adjust speed and pitch independently.
+- **Automatic language detection:** Phonon can [identify the language on your device](docs/user-guide.md#language-detection-and-ssml) when an app specifies neither a voice nor a language.
+- **Model selection:** Let Phonon choose an installed model or set a favorite for each language. You can also [import a local model](docs/user-guide.md#import-a-local-model).
+- **Custom pronunciation:** Preview and save [rules for names and abbreviations](docs/user-guide.md#pronunciation-and-numbers) in each language. Phonon also reads common units, numbers and dates aloud.
+- **Navigation:** Turn on **Ignore SSML tags** if your navigation app reads formatting instructions aloud.
+
 ## Getting started
 
 Requires Android 7 or later and an ARM64 processor with dot product and FP16 support, or x86_64. Not every 64-bit phone is compatible.
@@ -31,7 +40,5 @@ For other languages, the 40M models require [Hugging Face approval and a read to
 ## Languages and voices
 
 Available languages: Arabic, Dutch, English, Finnish, French, German, Hindi, Italian, Japanese, Korean, Norwegian, Polish, Portuguese, Spanish and Swedish.
-
-Adjust speed and pitch, [customize pronunciation](docs/user-guide.md#pronunciation-and-numbers) or let Phonon [detect the language offline](docs/user-guide.md#language-detection-and-ssml) when an app leaves it unspecified.
 
 [Troubleshooting](docs/user-guide.md#faq-and-troubleshooting) · [Privacy](docs/user-guide.md#privacy) · [Updates](docs/user-guide.md#updates-and-installation-warnings) · [Credits and licenses](docs/user-guide.md#credits-and-licenses)
