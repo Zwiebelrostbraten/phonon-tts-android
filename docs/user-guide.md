@@ -120,8 +120,8 @@ For other problems, [report an issue](https://github.com/Zwiebelrostbraten/phono
 
 ## Credits and licenses
 
-
+Phonon and its models are by **Gradium**. This community-maintained Android app is based on [gradium-ai/xn-ptts](https://github.com/gradium-ai/xn-ptts) and is not an official Gradium app. Code is available under [MIT](../LICENSE-MIT) **or** [Apache-2.0](../LICENSE-APACHE). Model terms are listed in [Models](#models); public voices are Apache-2.0.
 
 Thanks to [shrimansoft](https://github.com/shrimansoft/phonon-tts-android) for model search and catalog contributions and [cadecomposer](https://github.com/Zwiebelrostbraten/phonon-tts-android/pull/1) for the SSML filter and tests.
 
- See also the [franc language profiles](../android/tts-engine/src/main/assets/licenses/Franc.txt) and [RE2/J license](../android/tts-engine/src/main/assets/licenses/RE2J-LICENSE.txt).
+See the [bundled notices](../android/tts-engine/src/main/assets/licenses/NOTICE.txt), [voice attribution](../android/tts-engine/src/main/assets/licenses/Voices-NOTICE.txt) and [Sonic license](../android/tts-engine/src/main/assets/licenses/Sonic-LICENSE.txt). The [upstream project](https://github.com/gradium-ai/xn-ptts) documents the original runtime and other integrations. See also the [franc language profiles](../android/tts-engine/src/main/assets/licenses/Franc.txt) and [RE2/J license](../android/tts-engine/src/main/assets/licenses/RE2J-LICENSE.txt).
