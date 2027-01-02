@@ -6,13 +6,22 @@
   const language = document.getElementById('language');
   const groups = [...document.querySelectorAll('.voices')];
   const quotes = [...document.querySelectorAll('.transcript blockquote')];
-  const switchGroup = () => {
+  const model = document.getElementById('model');
+  const chooseLanguage = () => {
+    const options = groups.filter(group => group.dataset.lang === language.value)
+      .map(group => new Option(group.dataset.model, group.dataset.model));
+    model.replaceChildren(...options);
+    model.disabled = options.length === 1;
+    switchGroup();
+  };
+  const switchGroup = (keepVoice = false) => {
+    const slot = keepVoice ? current % 4 : 0;
     items[current].audio.pause();
     items[current].audio.currentTime = 0;
     setPlaying(false);
-    groups.forEach(group => { group.hidden = group.dataset.lang !== language.value; });
+    groups.forEach(group => { group.hidden = group.dataset.lang !== language.value || group.dataset.model !== model.value; });
     quotes.forEach(quote => { quote.hidden = quote.lang !== language.value; });
-    select(tracks.findIndex(track => !track.closest('.voices').hidden));
+    select(tracks.findIndex(track => !track.closest('.voices').hidden) + slot);
   };
   let current = 0, rafId = 0, failed = false;
 
@@ -43,6 +52,8 @@
   const select = (index) => {
     current = index;
     document.body.dataset.voice = tracks[index].dataset.id;
+    const path = new URL(`wave-${tracks[index].dataset.id}.svg`, items[index].audio.src);
+    seek.style.setProperty('--wave', `url("${path.href}")`);
     items[index].audio.preload = "metadata";
     items.forEach(({ btn }, i) => btn.setAttribute("aria-pressed", String(i === index)));
     render();
@@ -51,7 +62,7 @@
   const fallback = () => {
     if (failed) return;
     failed = true;
-    language.hidden = true;
+    language.hidden = model.hidden = true;
     [...groups, ...quotes].forEach(el => { el.hidden = false; });
     cancelAnimationFrame(rafId);
     playBtn.hidden = seek.hidden = true;
@@ -99,8 +110,9 @@
   if (!failed) {
     playBtn.hidden = seek.hidden = false;
     setPlaying(false);
-    language.hidden = false;
-    language.addEventListener('change', switchGroup);
-    switchGroup();
+    language.hidden = model.hidden = false;
+    language.addEventListener('change', chooseLanguage);
+    model.addEventListener('change', () => switchGroup(true));
+    chooseLanguage();
   }
 })();

@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline text-to-speech for Android | Phonon TTS Community</title><meta name="description" content="Listen to German and English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.">
+<title>Offline text-to-speech for Android | Phonon TTS Community</title><meta name="description" content="Listen to voice samples in 15 languages and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.">
 <link rel="canonical" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="de" href="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><link rel="alternate" hreflang="en" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="x-default" href="https://zwiebelrostbraten.github.io/phonon-tts-android/">
-<meta property="og:title" content="Offline text-to-speech for Android | Phonon TTS Community"><meta property="og:description" content="Listen to German and English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/"><meta property="og:type" content="website">
-<link rel="icon" href="readme/app-icon.svg"><link rel="stylesheet" href="phonon.css?v=3">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Listen to German and English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/en-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<meta property="og:title" content="Offline text-to-speech for Android | Phonon TTS Community"><meta property="og:description" content="Listen to voice samples in 15 languages and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/"><meta property="og:type" content="website">
+<link rel="icon" href="readme/app-icon.svg"><link rel="stylesheet" href="phonon.css?v=4">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Listen to voice samples in 15 languages and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/en-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head><body>
 <header><div class="wrap">
 <a class="brand" href="./"><img src="readme/app-icon.svg" alt="" width="36" height="36">Phonon <span>TTS Community</span></a>
@@ -19,24 +19,155 @@
 <div class="deck">
 <div class="controls"><button id="play" hidden data-play="Play" data-pause="Pause"></button>
 <div id="seek" hidden><div class="wave"></div><input id="range" type="range" min="0" max="1000" step="10" value="0" aria-label="Playback position"></div><span id="clock"></span></div>
-<div class="chooser"><select hidden id="language" aria-label="Sample language and model"><option value="en">English · 31M</option><option value="de">German · 40M</option></select>
-<div class="voices" data-lang="en"><h2>English · 31M</h2>
-<div class="track" data-id="1"><button hidden class="voice">Everly <small>US</small></button><audio controls preload="none" aria-label="Everly (US)" src="media/1.mp3"></audio></div>
-<div class="track" data-id="2"><button hidden class="voice">Hugh <small>UK</small></button><audio controls preload="none" aria-label="Hugh (UK)" src="media/2.mp3"></audio></div>
-<div class="track" data-id="3"><button hidden class="voice">Juniper <small>US</small></button><audio controls preload="none" aria-label="Juniper (US)" src="media/3.mp3"></audio></div>
-<div class="track" data-id="4"><button hidden class="voice">Preston <small>US</small></button><audio controls preload="none" aria-label="Preston (US)" src="media/4.mp3"></audio></div>
+<div class="chooser"><div class="selectors"><select hidden id="language" aria-label="Sample language"><option value="ar">Arabic</option><option value="nl">Dutch</option><option value="en" selected>English</option><option value="fi">Finnish</option><option value="fr">French</option><option value="de">German</option><option value="hi">Hindi</option><option value="it">Italian</option><option value="ja">Japanese</option><option value="ko">Korean</option><option value="no">Norwegian</option><option value="pl">Polish</option><option value="pt">Portuguese</option><option value="es">Spanish</option><option value="sv">Swedish</option></select>
+<select hidden id="model" aria-label="Speech model"></select></div>
+<div class="voices" data-lang="ar" data-model="40M"><h2>Arabic · 40M</h2>
+<div class="track" data-id="29"><button hidden class="voice" aria-label="Asma, female">Asma</button><audio controls preload="none" aria-label="Asma, female" src="media/29.mp3"></audio></div>
+<div class="track" data-id="30"><button hidden class="voice" aria-label="Ammar, male">Ammar</button><audio controls preload="none" aria-label="Ammar, male" src="media/30.mp3"></audio></div>
+<div class="track" data-id="31"><button hidden class="voice" aria-label="Zainab, female">Zainab</button><audio controls preload="none" aria-label="Zainab, female" src="media/31.mp3"></audio></div>
+<div class="track" data-id="32"><button hidden class="voice" aria-label="Bilal, male">Bilal</button><audio controls preload="none" aria-label="Bilal, male" src="media/32.mp3"></audio></div>
 </div>
-<div class="voices" data-lang="de"><h2>German · 40M</h2>
-<div class="track" data-id="5"><button hidden class="voice">Annika <small>DE</small></button><audio controls preload="none" aria-label="Annika (DE)" src="media/5.mp3"></audio></div>
-<div class="track" data-id="6"><button hidden class="voice">Henrik <small>DE</small></button><audio controls preload="none" aria-label="Henrik (DE)" src="media/6.mp3"></audio></div>
-<div class="track" data-id="7"><button hidden class="voice">Josefine <small>DE</small></button><audio controls preload="none" aria-label="Josefine (DE)" src="media/7.mp3"></audio></div>
-<div class="track" data-id="8"><button hidden class="voice">Mika <small>DE</small></button><audio controls preload="none" aria-label="Mika (DE)" src="media/8.mp3"></audio></div>
+<div class="voices" data-lang="nl" data-model="40M"><h2>Dutch · 40M</h2>
+<div class="track" data-id="33"><button hidden class="voice" aria-label="Eva, female">Eva</button><audio controls preload="none" aria-label="Eva, female" src="media/33.mp3"></audio></div>
+<div class="track" data-id="34"><button hidden class="voice" aria-label="Thijs, male">Thijs</button><audio controls preload="none" aria-label="Thijs, male" src="media/34.mp3"></audio></div>
+<div class="track" data-id="35"><button hidden class="voice" aria-label="Ingrid, female">Ingrid</button><audio controls preload="none" aria-label="Ingrid, female" src="media/35.mp3"></audio></div>
+<div class="track" data-id="36"><button hidden class="voice" aria-label="Rutger, male">Rutger</button><audio controls preload="none" aria-label="Rutger, male" src="media/36.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="en" data-model="31M"><h2>English · 31M</h2>
+<div class="track" data-id="1"><button hidden class="voice" aria-label="Everly US, female">Everly <small>US</small></button><audio controls preload="none" aria-label="Everly US, female" src="media/1.mp3"></audio></div>
+<div class="track" data-id="2"><button hidden class="voice" aria-label="Hugh GB, male">Hugh <small>GB</small></button><audio controls preload="none" aria-label="Hugh GB, male" src="media/2.mp3"></audio></div>
+<div class="track" data-id="3"><button hidden class="voice" aria-label="Juniper US, female">Juniper <small>US</small></button><audio controls preload="none" aria-label="Juniper US, female" src="media/3.mp3"></audio></div>
+<div class="track" data-id="4"><button hidden class="voice" aria-label="Preston US, male">Preston <small>US</small></button><audio controls preload="none" aria-label="Preston US, male" src="media/4.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="en" data-model="40M"><h2>English · 40M</h2>
+<div class="track" data-id="9"><button hidden class="voice" aria-label="Everly US, female">Everly <small>US</small></button><audio controls preload="none" aria-label="Everly US, female" src="media/9.mp3"></audio></div>
+<div class="track" data-id="10"><button hidden class="voice" aria-label="Hugh GB, male">Hugh <small>GB</small></button><audio controls preload="none" aria-label="Hugh GB, male" src="media/10.mp3"></audio></div>
+<div class="track" data-id="11"><button hidden class="voice" aria-label="Juniper US, female">Juniper <small>US</small></button><audio controls preload="none" aria-label="Juniper US, female" src="media/11.mp3"></audio></div>
+<div class="track" data-id="12"><button hidden class="voice" aria-label="Preston US, male">Preston <small>US</small></button><audio controls preload="none" aria-label="Preston US, male" src="media/12.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="en" data-model="40M Multilingual"><h2>English · 40M Multilingual</h2>
+<div class="track" data-id="69"><button hidden class="voice" aria-label="Everly US, female">Everly <small>US</small></button><audio controls preload="none" aria-label="Everly US, female" src="media/69.mp3"></audio></div>
+<div class="track" data-id="70"><button hidden class="voice" aria-label="Hugh GB, male">Hugh <small>GB</small></button><audio controls preload="none" aria-label="Hugh GB, male" src="media/70.mp3"></audio></div>
+<div class="track" data-id="71"><button hidden class="voice" aria-label="Juniper US, female">Juniper <small>US</small></button><audio controls preload="none" aria-label="Juniper US, female" src="media/71.mp3"></audio></div>
+<div class="track" data-id="72"><button hidden class="voice" aria-label="Preston US, male">Preston <small>US</small></button><audio controls preload="none" aria-label="Preston US, male" src="media/72.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="fi" data-model="40M"><h2>Finnish · 40M</h2>
+<div class="track" data-id="37"><button hidden class="voice" aria-label="Emmi, female">Emmi</button><audio controls preload="none" aria-label="Emmi, female" src="media/37.mp3"></audio></div>
+<div class="track" data-id="38"><button hidden class="voice" aria-label="Sami, male">Sami</button><audio controls preload="none" aria-label="Sami, male" src="media/38.mp3"></audio></div>
+<div class="track" data-id="39"><button hidden class="voice" aria-label="Aino, female">Aino</button><audio controls preload="none" aria-label="Aino, female" src="media/39.mp3"></audio></div>
+<div class="track" data-id="40"><button hidden class="voice" aria-label="Petri, male">Petri</button><audio controls preload="none" aria-label="Petri, male" src="media/40.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="fr" data-model="40M"><h2>French · 40M</h2>
+<div class="track" data-id="21"><button hidden class="voice" aria-label="Noémie, female">Noémie</button><audio controls preload="none" aria-label="Noémie, female" src="media/21.mp3"></audio></div>
+<div class="track" data-id="22"><button hidden class="voice" aria-label="Jules, male">Jules</button><audio controls preload="none" aria-label="Jules, male" src="media/22.mp3"></audio></div>
+<div class="track" data-id="23"><button hidden class="voice" aria-label="Coralie, female">Coralie</button><audio controls preload="none" aria-label="Coralie, female" src="media/23.mp3"></audio></div>
+<div class="track" data-id="24"><button hidden class="voice" aria-label="Augustin, male">Augustin</button><audio controls preload="none" aria-label="Augustin, male" src="media/24.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="fr" data-model="40M Multilingual"><h2>French · 40M Multilingual</h2>
+<div class="track" data-id="73"><button hidden class="voice" aria-label="Noémie, female">Noémie</button><audio controls preload="none" aria-label="Noémie, female" src="media/73.mp3"></audio></div>
+<div class="track" data-id="74"><button hidden class="voice" aria-label="Jules, male">Jules</button><audio controls preload="none" aria-label="Jules, male" src="media/74.mp3"></audio></div>
+<div class="track" data-id="75"><button hidden class="voice" aria-label="Coralie, female">Coralie</button><audio controls preload="none" aria-label="Coralie, female" src="media/75.mp3"></audio></div>
+<div class="track" data-id="76"><button hidden class="voice" aria-label="Augustin, male">Augustin</button><audio controls preload="none" aria-label="Augustin, male" src="media/76.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="de" data-model="40M"><h2>German · 40M</h2>
+<div class="track" data-id="5"><button hidden class="voice" aria-label="Annika, female">Annika</button><audio controls preload="none" aria-label="Annika, female" src="media/5.mp3"></audio></div>
+<div class="track" data-id="6"><button hidden class="voice" aria-label="Henrik, male">Henrik</button><audio controls preload="none" aria-label="Henrik, male" src="media/6.mp3"></audio></div>
+<div class="track" data-id="7"><button hidden class="voice" aria-label="Josefine, female">Josefine</button><audio controls preload="none" aria-label="Josefine, female" src="media/7.mp3"></audio></div>
+<div class="track" data-id="8"><button hidden class="voice" aria-label="Mika, male">Mika</button><audio controls preload="none" aria-label="Mika, male" src="media/8.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="de" data-model="40M Multilingual"><h2>German · 40M Multilingual</h2>
+<div class="track" data-id="65"><button hidden class="voice" aria-label="Annika, female">Annika</button><audio controls preload="none" aria-label="Annika, female" src="media/65.mp3"></audio></div>
+<div class="track" data-id="66"><button hidden class="voice" aria-label="Henrik, male">Henrik</button><audio controls preload="none" aria-label="Henrik, male" src="media/66.mp3"></audio></div>
+<div class="track" data-id="67"><button hidden class="voice" aria-label="Josefine, female">Josefine</button><audio controls preload="none" aria-label="Josefine, female" src="media/67.mp3"></audio></div>
+<div class="track" data-id="68"><button hidden class="voice" aria-label="Mika, male">Mika</button><audio controls preload="none" aria-label="Mika, male" src="media/68.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="hi" data-model="40M"><h2>Hindi · 40M</h2>
+<div class="track" data-id="25"><button hidden class="voice" aria-label="Neha, female">Neha</button><audio controls preload="none" aria-label="Neha, female" src="media/25.mp3"></audio></div>
+<div class="track" data-id="26"><button hidden class="voice" aria-label="Aditya, male">Aditya</button><audio controls preload="none" aria-label="Aditya, male" src="media/26.mp3"></audio></div>
+<div class="track" data-id="27"><button hidden class="voice" aria-label="Priya, female">Priya</button><audio controls preload="none" aria-label="Priya, female" src="media/27.mp3"></audio></div>
+<div class="track" data-id="28"><button hidden class="voice" aria-label="Rahul, male">Rahul</button><audio controls preload="none" aria-label="Rahul, male" src="media/28.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="it" data-model="40M"><h2>Italian · 40M</h2>
+<div class="track" data-id="41"><button hidden class="voice" aria-label="Giulia, female">Giulia</button><audio controls preload="none" aria-label="Giulia, female" src="media/41.mp3"></audio></div>
+<div class="track" data-id="42"><button hidden class="voice" aria-label="Luca, male">Luca</button><audio controls preload="none" aria-label="Luca, male" src="media/42.mp3"></audio></div>
+<div class="track" data-id="43"><button hidden class="voice" aria-label="Martina, female">Martina</button><audio controls preload="none" aria-label="Martina, female" src="media/43.mp3"></audio></div>
+<div class="track" data-id="44"><button hidden class="voice" aria-label="Matteo, male">Matteo</button><audio controls preload="none" aria-label="Matteo, male" src="media/44.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="ja" data-model="40M"><h2>Japanese · 40M</h2>
+<div class="track" data-id="45"><button hidden class="voice" aria-label="Yui, female">Yui</button><audio controls preload="none" aria-label="Yui, female" src="media/45.mp3"></audio></div>
+<div class="track" data-id="46"><button hidden class="voice" aria-label="Kenji, male">Kenji</button><audio controls preload="none" aria-label="Kenji, male" src="media/46.mp3"></audio></div>
+<div class="track" data-id="47"><button hidden class="voice" aria-label="Rina, female">Rina</button><audio controls preload="none" aria-label="Rina, female" src="media/47.mp3"></audio></div>
+<div class="track" data-id="48"><button hidden class="voice" aria-label="Takumi, male">Takumi</button><audio controls preload="none" aria-label="Takumi, male" src="media/48.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="ko" data-model="40M"><h2>Korean · 40M</h2>
+<div class="track" data-id="49"><button hidden class="voice" aria-label="Yerin, female">Yerin</button><audio controls preload="none" aria-label="Yerin, female" src="media/49.mp3"></audio></div>
+<div class="track" data-id="50"><button hidden class="voice" aria-label="Jinwoo, male">Jinwoo</button><audio controls preload="none" aria-label="Jinwoo, male" src="media/50.mp3"></audio></div>
+<div class="track" data-id="51"><button hidden class="voice" aria-label="Mijin, female">Mijin</button><audio controls preload="none" aria-label="Mijin, female" src="media/51.mp3"></audio></div>
+<div class="track" data-id="52"><button hidden class="voice" aria-label="Hyunwoo, male">Hyunwoo</button><audio controls preload="none" aria-label="Hyunwoo, male" src="media/52.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="no" data-model="40M"><h2>Norwegian · 40M</h2>
+<div class="track" data-id="53"><button hidden class="voice" aria-label="Marte, female">Marte</button><audio controls preload="none" aria-label="Marte, female" src="media/53.mp3"></audio></div>
+<div class="track" data-id="54"><button hidden class="voice" aria-label="Eirik, male">Eirik</button><audio controls preload="none" aria-label="Eirik, male" src="media/54.mp3"></audio></div>
+<div class="track" data-id="55"><button hidden class="voice" aria-label="Hanne, female">Hanne</button><audio controls preload="none" aria-label="Hanne, female" src="media/55.mp3"></audio></div>
+<div class="track" data-id="56"><button hidden class="voice" aria-label="Morten, male">Morten</button><audio controls preload="none" aria-label="Morten, male" src="media/56.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="pl" data-model="40M"><h2>Polish · 40M</h2>
+<div class="track" data-id="57"><button hidden class="voice" aria-label="Marta, female">Marta</button><audio controls preload="none" aria-label="Marta, female" src="media/57.mp3"></audio></div>
+<div class="track" data-id="58"><button hidden class="voice" aria-label="Michał, male">Michał</button><audio controls preload="none" aria-label="Michał, male" src="media/58.mp3"></audio></div>
+<div class="track" data-id="59"><button hidden class="voice" aria-label="Natalia, female">Natalia</button><audio controls preload="none" aria-label="Natalia, female" src="media/59.mp3"></audio></div>
+<div class="track" data-id="60"><button hidden class="voice" aria-label="Paweł, male">Paweł</button><audio controls preload="none" aria-label="Paweł, male" src="media/60.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="pt" data-model="40M"><h2>Portuguese · 40M</h2>
+<div class="track" data-id="17"><button hidden class="voice" aria-label="Isadora BR, female">Isadora <small>BR</small></button><audio controls preload="none" aria-label="Isadora BR, female" src="media/17.mp3"></audio></div>
+<div class="track" data-id="18"><button hidden class="voice" aria-label="Davi BR, male">Davi <small>BR</small></button><audio controls preload="none" aria-label="Davi BR, male" src="media/18.mp3"></audio></div>
+<div class="track" data-id="19"><button hidden class="voice" aria-label="Clarice BR, female">Clarice <small>BR</small></button><audio controls preload="none" aria-label="Clarice BR, female" src="media/19.mp3"></audio></div>
+<div class="track" data-id="20"><button hidden class="voice" aria-label="Igor BR, male">Igor <small>BR</small></button><audio controls preload="none" aria-label="Igor BR, male" src="media/20.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="pt" data-model="40M Multilingual"><h2>Portuguese · 40M Multilingual</h2>
+<div class="track" data-id="77"><button hidden class="voice" aria-label="Isadora BR, female">Isadora <small>BR</small></button><audio controls preload="none" aria-label="Isadora BR, female" src="media/77.mp3"></audio></div>
+<div class="track" data-id="78"><button hidden class="voice" aria-label="Davi BR, male">Davi <small>BR</small></button><audio controls preload="none" aria-label="Davi BR, male" src="media/78.mp3"></audio></div>
+<div class="track" data-id="79"><button hidden class="voice" aria-label="Clarice BR, female">Clarice <small>BR</small></button><audio controls preload="none" aria-label="Clarice BR, female" src="media/79.mp3"></audio></div>
+<div class="track" data-id="80"><button hidden class="voice" aria-label="Igor BR, male">Igor <small>BR</small></button><audio controls preload="none" aria-label="Igor BR, male" src="media/80.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="es" data-model="40M"><h2>Spanish · 40M</h2>
+<div class="track" data-id="13"><button hidden class="voice" aria-label="Alba ES, female">Alba <small>ES</small></button><audio controls preload="none" aria-label="Alba ES, female" src="media/13.mp3"></audio></div>
+<div class="track" data-id="14"><button hidden class="voice" aria-label="Marcos ES, male">Marcos <small>ES</small></button><audio controls preload="none" aria-label="Marcos ES, male" src="media/14.mp3"></audio></div>
+<div class="track" data-id="15"><button hidden class="voice" aria-label="Regina MX, female">Regina <small>MX</small></button><audio controls preload="none" aria-label="Regina MX, female" src="media/15.mp3"></audio></div>
+<div class="track" data-id="16"><button hidden class="voice" aria-label="Nico MX, male">Nico <small>MX</small></button><audio controls preload="none" aria-label="Nico MX, male" src="media/16.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="es" data-model="40M Multilingual"><h2>Spanish · 40M Multilingual</h2>
+<div class="track" data-id="81"><button hidden class="voice" aria-label="Alba ES, female">Alba <small>ES</small></button><audio controls preload="none" aria-label="Alba ES, female" src="media/81.mp3"></audio></div>
+<div class="track" data-id="82"><button hidden class="voice" aria-label="Marcos ES, male">Marcos <small>ES</small></button><audio controls preload="none" aria-label="Marcos ES, male" src="media/82.mp3"></audio></div>
+<div class="track" data-id="83"><button hidden class="voice" aria-label="Regina MX, female">Regina <small>MX</small></button><audio controls preload="none" aria-label="Regina MX, female" src="media/83.mp3"></audio></div>
+<div class="track" data-id="84"><button hidden class="voice" aria-label="Nico MX, male">Nico <small>MX</small></button><audio controls preload="none" aria-label="Nico MX, male" src="media/84.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="sv" data-model="40M"><h2>Swedish · 40M</h2>
+<div class="track" data-id="61"><button hidden class="voice" aria-label="Maja, female">Maja</button><audio controls preload="none" aria-label="Maja, female" src="media/61.mp3"></audio></div>
+<div class="track" data-id="62"><button hidden class="voice" aria-label="Gustav, male">Gustav</button><audio controls preload="none" aria-label="Gustav, male" src="media/62.mp3"></audio></div>
+<div class="track" data-id="63"><button hidden class="voice" aria-label="Lovisa, female">Lovisa</button><audio controls preload="none" aria-label="Lovisa, female" src="media/63.mp3"></audio></div>
+<div class="track" data-id="64"><button hidden class="voice" aria-label="Mattias, male">Mattias</button><audio controls preload="none" aria-label="Mattias, male" src="media/64.mp3"></audio></div>
 </div>
 </div>
-<p class="more">Four sample voices per language. Preview the rest in the app after downloading the matching model and voice pack.</p>
+<p class="more">Four voices per language. To hear the others, download the matching model and voice pack in the app.</p>
 </div></section>
-<details class="transcript"><summary>Sample text and sources</summary><blockquote lang="en">I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.</blockquote><blockquote lang="de">Im Zug war ich so ins Lesen vertieft, dass ich meine Haltestelle verpasst habe. Als ich aufsah, lag direkt vor meinem Fenster das Meer.</blockquote>
-<p>Gradium Phonon: <a href="https://huggingface.co/gradium/phonon-40m-de">Deutsch 40M</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>) · <a href="https://huggingface.co/gradium/phonon-31m-en">English 31M</a> + <a href="https://huggingface.co/gradium/phonon-voices">voices</a> (Apache 2.0)</p></details>
+<details class="transcript"><summary>Sample text and sources</summary><blockquote lang="ar" dir="auto">انشغلت بالقراءة في القطار حتى فاتتني محطتي. وعندما رفعت رأسي، كان البحر أمامي مباشرة خلف النافذة.</blockquote>
+<blockquote lang="nl" dir="auto">In de trein ging ik zo op in mijn boek dat ik mijn halte miste. Toen ik opkeek, zag ik de zee vlak voor mijn raam.</blockquote>
+<blockquote lang="en" dir="auto">I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.</blockquote>
+<blockquote lang="fi" dir="auto">Uppouduin junassa kirjaani niin, että ajoin pysäkkini ohi. Kun nostin katseeni, ikkunan takana näkyi meri.</blockquote>
+<blockquote lang="fr" dir="auto">Dans le train, je lisais avec tant d’attention que j’ai raté mon arrêt. Quand j’ai levé les yeux, la mer était juste là, derrière la vitre.</blockquote>
+<blockquote lang="de" dir="auto">Im Zug war ich so ins Lesen vertieft, dass ich meine Haltestelle verpasst habe. Als ich aufsah, lag direkt vor meinem Fenster das Meer.</blockquote>
+<blockquote lang="hi" dir="auto">ट्रेन में पढ़ते हुए मुझे अपनी मंज़िल का ध्यान ही नहीं रहा। जब मैंने नज़र उठाई, तो खिड़की के ठीक बाहर समंदर था।</blockquote>
+<blockquote lang="it" dir="auto">In treno la lettura mi ha preso così tanto che ho perso la mia fermata. Quando ho alzato gli occhi, fuori dal finestrino c’era il mare.</blockquote>
+<blockquote lang="ja" dir="auto">電車で本を読むのに夢中になって、降りる駅を乗り過ごしてしまいました。ふと顔を上げると、窓のすぐ外に海が広がっていました。</blockquote>
+<blockquote lang="ko" dir="auto">기차에서 책을 읽는 데 푹 빠져서 내릴 역을 지나쳤어요. 고개를 들어 보니 창밖으로 바로 바다가 보였어요.</blockquote>
+<blockquote lang="no" dir="auto">På toget var jeg så oppslukt av boka at jeg kjørte forbi stasjonen min. Da jeg så opp, lå havet rett utenfor vinduet.</blockquote>
+<blockquote lang="pl" dir="auto">W pociągu książka tak mnie wciągnęła, że moja stacja została daleko w tyle. A kiedy w końcu udało mi się oderwać wzrok od książki, za oknem było morze.</blockquote>
+<blockquote lang="pt" dir="auto">No trem, eu estava tão concentrado na leitura que passei da minha estação. Quando levantei os olhos, o mar estava bem ali, do outro lado da janela.</blockquote>
+<blockquote lang="es" dir="auto">En el tren me concentré tanto en la lectura que me pasé de parada. Cuando levanté la vista, el mar estaba justo al otro lado de la ventana.</blockquote>
+<blockquote lang="sv" dir="auto">På tåget var jag så uppslukad av min bok att jag missade min station. När jag tittade upp låg havet precis utanför fönstret.</blockquote>
+
+<p>Gradium Phonon · <a href="https://huggingface.co/gradium/phonon-31m-en">English 31M</a> + <a href="https://huggingface.co/gradium/phonon-voices">voices</a> (Apache 2.0)</p>
+<p>40M (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>): <a href="https://huggingface.co/gradium/phonon-40m-ar">AR</a> · <a href="https://huggingface.co/gradium/phonon-40m-nl">NL</a> · <a href="https://huggingface.co/gradium/phonon-40m-en">EN</a> · <a href="https://huggingface.co/gradium/phonon-40m-multilingual">MULTILINGUAL</a> · <a href="https://huggingface.co/gradium/phonon-40m-fi">FI</a> · <a href="https://huggingface.co/gradium/phonon-40m-fr">FR</a> · <a href="https://huggingface.co/gradium/phonon-40m-de">DE</a> · <a href="https://huggingface.co/gradium/phonon-40m-hi">HI</a> · <a href="https://huggingface.co/gradium/phonon-40m-it">IT</a> · <a href="https://huggingface.co/gradium/phonon-40m-ja">JA</a> · <a href="https://huggingface.co/gradium/phonon-40m-ko">KO</a> · <a href="https://huggingface.co/gradium/phonon-40m-no">NO</a> · <a href="https://huggingface.co/gradium/phonon-40m-pl">PL</a> · <a href="https://huggingface.co/gradium/phonon-40m-pt">PT</a> · <a href="https://huggingface.co/gradium/phonon-40m-es">ES</a> · <a href="https://huggingface.co/gradium/phonon-40m-sv">SV</a></p></details>
 <section id="setup" class="setup"><div><h2>Set up Phonon</h2><ol><li><span>Open the latest GitHub release. Under <b>Assets</b>, download and install the <b>.apk</b> file, not the checksum.</span></li><li><span>In Phonon, choose <b>Add model → Download a model</b>. Try English 31M first. The model and voices take about 76 MB to download.</span></li><li><span>Pick a voice, type a sentence and tap <b>Speak preview</b>. Adjust speed and pitch to suit you.</span></li><li><span>In Android’s <b>Text-to-speech output</b> settings, choose Phonon TTS Community. In your reader, select the system voice and start reading.</span></li></ol><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#models">Compare all 17 models</a></div>
 <figure><a href="media/en-1.webp"><img src="media/en-1.webp" width="720" height="1600" loading="lazy" alt="Voice selection and preview"></a>
 <a href="media/en-2.webp"><img src="media/en-2.webp" width="720" height="1600" loading="lazy" alt="Model defaults and language detection"></a><figcaption>Voice preview and model settings. Select a screenshot to enlarge it.</figcaption></figure></section>
@@ -47,5 +178,5 @@
 <details><summary>Will it run on my device?</summary><p>Android 7 or later is required. ARM64 devices need ARMv8.2 dot product and FP16 support. The app also supports x86_64.</p></details>
 </section></main>
 <footer class="wrap"><p>An independent community app based on Gradium Phonon.</p><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#credits-and-licenses">Credits and licenses</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android">GitHub</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/issues">Report an issue</a></footer>
-<script src="player.js?v=3" defer></script>
+<script src="player.js?v=4" defer></script>
 </body></html>
