@@ -223,15 +223,29 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                                     TextButton(onClick = actions.downloadPack, enabled = !state.busy) { Text(state.packLabel) }
                                 }
                                 OutlinedTextField(value = state.sample, onValueChange = actions.editSample, label = { Text(stringResource(R.string.sample_text)) }, modifier = Modifier.fillMaxWidth().testTag("sample_text_input"), minLines = 3, maxLines = 7, shape = MaterialTheme.shapes.medium)
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .toggleable(
+                                            value = state.systemProsody,
+                                            role = Role.Switch,
+                                            onValueChange = actions.useAndroidProsody,
+                                        )
+                                        .testTag("follow_system_prosody"),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
                                     Column(Modifier.weight(1f)) {
                                         Text(stringResource(R.string.system_prosody), style = MaterialTheme.typography.titleSmall)
                                         if (state.systemProsody) Text(
                                             stringResource(R.string.preview_rate, state.rate) + " · " + stringResource(R.string.preview_pitch, state.pitch),
                                             style = MaterialTheme.typography.bodySmall)
                                     }
-                                    Switch(checked = state.systemProsody, onCheckedChange = actions.useAndroidProsody,
-                                        modifier = Modifier.testTag("follow_system_prosody"))
+                                    Switch(
+                                        checked = state.systemProsody,
+                                        onCheckedChange = null,
+                                        modifier = Modifier.clearAndSetSemantics { },
+                                    )
                                 }
                                 if (!state.systemProsody) {
                                     PreviewSlider(stringResource(R.string.preview_rate, state.rate), state.rate, 300, actions.changeRate)
@@ -316,12 +330,29 @@ internal fun SettingsScreen(state: SettingsUiState, actions: SettingsActions) {
                             modifier = Modifier.clearAndSetSemantics { },
                         )
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = state.automatic,
+                                enabled = !state.busy,
+                                role = Role.Switch,
+                                onValueChange = actions.setAutomatic,
+                            )
+                            .testTag("automatic_selection_switch"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(R.string.automatic_selection), style = MaterialTheme.typography.titleSmall)
                             Text(stringResource(R.string.automatic_selection_help), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Switch(checked = state.automatic, onCheckedChange = actions.setAutomatic, enabled = !state.busy, modifier = Modifier.testTag("automatic_selection_switch"))
+                        Switch(
+                            checked = state.automatic,
+                            onCheckedChange = null,
+                            enabled = !state.busy,
+                            modifier = Modifier.clearAndSetSemantics { },
+                        )
                     }
                     if (!state.automatic) state.languages.forEach { language ->
                         LanguageDefaultSelect(language, state.installed.filter { language.code in it.languages }, actions, !state.busy)

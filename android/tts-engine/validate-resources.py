@@ -73,6 +73,17 @@ assert 'R.string.import_help' not in home
 assert 'modelSheet = ModelSheet.Catalog' in sheets and 'actions.importModel()' in sheets
 assert ui.index('open_failed_model_button') < ui.index('state.installed.forEach')
 assert 'automatic_selection_switch' in ui and 'language_default_' in ui
+# Each labeled row owns the single switch action, including its text.
+for tag, label in [('follow_system_prosody', 'system_prosody'),
+                   ('automatic_selection_switch', 'automatic_selection'),
+                   ('auto_detect_switch', 'auto_detect')]:
+    start = ui.index(f'.testTag("{tag}")')
+    row = ui[ui.rindex('Row(', 0, start):start]
+    assert '.toggleable(' in row and 'role = Role.Switch' in row, tag
+    contents = ui[start:ui.index('Switch(', start)]
+    assert f'R.string.{label})' in contents, tag
+    child = ui[ui.index('Switch(', start):].split(')', 1)[0]
+    assert 'onCheckedChange = null' in child and 'clearAndSetSemantics' in child, tag
 assert 'model_search_input' in ui and 'Routing.matchLanguage' in ui
 print('PASS: 165 pinned public voice metadata entries, no embedding assets, 15 language counts, original German identities; shared centered model row')
 
