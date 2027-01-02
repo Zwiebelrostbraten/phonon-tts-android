@@ -125,6 +125,8 @@ p.kicker {
 }
 
 .copy h1 {
+  hyphens: none;
+  text-wrap: balance;
   margin: 0 0 1.25rem;
   font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   font-size: clamp(2rem, 5.3vw, 4.5rem);
