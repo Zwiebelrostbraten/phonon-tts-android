@@ -35,5 +35,21 @@ class FdroidContract(unittest.TestCase):
         self.assertIn('selector supports wrapper 9.3.1 and AGP 9.1', self.recipe['MaintainerNotes'])
 
 
+    def test_fdroid_recipe_matches_gradle(self):
+        import re
+        mod = ROOT / "android/tts-engine"
+        gradle = (mod / "build.gradle.kts").read_text()
+        name, = re.findall(r'versionName\s*=\s*"([^"]+)"', gradle)
+        code, = re.findall(r'versionCode\s*=\s*(\d+)', gradle)
+        self.assertEqual(self.recipe["CurrentVersion"], name)
+        self.assertEqual(str(self.recipe["CurrentVersionCode"]), code)
+        self.assertEqual(self.build["versionName"], name)
+        self.assertEqual(str(self.build["versionCode"]), code)
+        self.assertEqual(self.build["commit"], f"v{name}")
+        self.assertIn("-Pfdroid=true", " ".join(self.build["build"]))
+        rc = (mod / "src/main/java/ai/gradium/phonon/tts/ReleaseCheck.kt").read_text()
+        self.assertIn("if (!BuildConfig.GITHUB_RELEASE_CHECK) return", rc)
+
+
 if __name__ == '__main__':
     unittest.main()

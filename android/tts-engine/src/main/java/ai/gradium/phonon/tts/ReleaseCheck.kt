@@ -70,6 +70,7 @@ internal object UpdatePolicy {
 
 @Composable
 internal fun ReleaseCheck() {
+    if (!BuildConfig.GITHUB_RELEASE_CHECK) return
     val context = LocalContext.current
     val currentVersion = remember(context) { readCheckableVersion(context) } ?: return
     var availableTag by remember { mutableStateOf<String?>(null) }
