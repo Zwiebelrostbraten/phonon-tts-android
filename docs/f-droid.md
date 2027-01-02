@@ -1,6 +1,6 @@
 # F-Droid packaging notes
 
-The [draft recipe](../fdroid/metadata/io.github.zwiebelrostbraten.phonontts.yml) targets **1.1.0 (code 14)**. It is not a recipe for the latest GitHub release or evidence of an F-Droid listing. For the current build, use the [Android development guide](android-development.md). For an installable APK, use [GitHub Releases](https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest).
+The [draft recipe](../fdroid/metadata/io.github.zwiebelrostbraten.phonontts.yml) targets **1.4.1 (code 21)**. This is a submission candidate, not an F-Droid listing. For the current build, use the [Android development guide](android-development.md). For an installable APK, use [GitHub Releases](https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest).
 
 ## Licensing and review
 
@@ -10,9 +10,22 @@ The recipe proposes `NonFreeAssets` with an English explanation. These functiona
 
 See the official [inclusion policy](https://f-droid.org/docs/Inclusion_Policy/), [anti-features](https://f-droid.org/docs/Anti-Features/) and [submission guide](https://f-droid.org/en/docs/Submitting_to_F-Droid_Quick_Start_Guide/). Do not claim reproducible builds without independently comparing identical APKs; see [F-Droid reproducibility](https://f-droid.org/docs/Reproducible_Builds/).
 
+## Building and comparing variants
+
+After building the native libraries, run `bash gradlew -Pfdroid=true assembleRelease` in `android/tts-engine`. The flag disables the GitHub release check at compile time, independent of installer. The default GitHub APK keeps that check. These are **different binaries**; do not use the GitHub APK as the reproducible reference for this recipe. Compare two unsigned builds of the same variant instead.
+
+For a local packaging test, copy the recipe into `metadata/` in a separate fdroiddata checkout and run:
+
+```sh
+fdroid lint io.github.zwiebelrostbraten.phonontts
+fdroid build --test --scan-binary io.github.zwiebelrostbraten.phonontts:21
+```
+
+This runs the local build and scanners, not the official F-Droid build server. Store screenshots show the unchanged 1.4.0 interface with the Apache-licensed English model installed. The English preview text matches that model even when the controls are localized.
+
 ## Before submitting a newer release
 
-1. Select the reviewed Git tag. Match its `versionName` and `versionCode` to the metadata, build entry, current version fields and Fastlane changelog. Do not reuse the model counts in the old recipe. The application ID is `io.github.zwiebelrostbraten.phonontts`.
+1. Select the reviewed Git tag. Match its `versionName` and `versionCode` to the metadata, build entry, current version fields and Fastlane changelog. The application ID is `io.github.zwiebelrostbraten.phonontts`.
 2. Review the current dependency licenses, downloadable assets, automatic voice packs and GitHub update check. Verify the installer detection in `ReleaseCheck.kt` against the intended distribution path. Ask F-Droid maintainers about eligibility and anti-features.
 3. Follow the [source build and test instructions](android-development.md#build-and-package) from a clean checkout. Use the pinned toolchain and lockfile. Check the unsigned APK for both CPU architectures, alignment and absence of bundled weights.
 4. In a separate fdroiddata checkout, review the Rust provisioning and run the scanner, metadata checks and server build against the selected tag. Record test output and any exceptions before requesting review. A local build alone does not establish reproducibility.

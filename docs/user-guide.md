@@ -20,7 +20,7 @@ Install the new GitHub APK over your existing Community installation to keep you
 
 The earlier **Phonon TTS** app and **Phonon TTS Community** can coexist. Community does not import the older app’s data. Set up your models in Community and select it in Android settings before removing the old app.
 
-Opening Phonon settings checks GitHub for a stable release. **View release** opens its download page, **Later** dismisses the prompt for now, and **Skip version** hides that release. Updates never install automatically.
+The F-Droid build leaves updates to your store. In the GitHub version, opening Phonon settings checks GitHub for a stable release. **View release** opens its download page, **Later** dismisses the prompt for now, and **Skip version** hides that release. Updates never install automatically.
 
 ## Models
 
@@ -100,7 +100,7 @@ On Android 8 or later, compatible readers can highlight the current sentence, no
 
 Speech synthesis and language detection run on your device. Phonon does not send your reading text or generated audio to a server. Model and voice downloads contact Hugging Face and its download servers. The app encrypts saved tokens and sends them only to Hugging Face. Use the delete action to remove a saved token. Leaving the field empty does not delete it.
 
-The [update check](#updates-and-installation-warnings) contacts GitHub without your text or Hugging Face token. Phonon caches successful checks for six hours and skips them for installations it identifies as F-Droid or F-Droid Basic. Using the speech engine alone does not trigger an update check.
+The GitHub build’s [update check](#updates-and-installation-warnings) contacts GitHub without your text or Hugging Face token. Phonon caches successful checks for six hours and skips them for installations it identifies as F-Droid or F-Droid Basic. Using the speech engine alone does not trigger an update check.
 
 ## FAQ and troubleshooting
 
