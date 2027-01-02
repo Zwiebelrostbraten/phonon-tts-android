@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline text-to-speech for Android | Phonon TTS Community</title><meta name="description" content="Listen to English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.">
+<title>Offline text-to-speech for Android | Phonon TTS Community</title><meta name="description" content="Listen to German and English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.">
 <link rel="canonical" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="de" href="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><link rel="alternate" hreflang="en" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="x-default" href="https://zwiebelrostbraten.github.io/phonon-tts-android/">
-<meta property="og:title" content="Offline text-to-speech for Android | Phonon TTS Community"><meta property="og:description" content="Listen to English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/"><meta property="og:type" content="website">
-<link rel="icon" href="readme/app-icon.svg"><link rel="stylesheet" href="phonon.css?v=2">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Listen to English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/en-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<meta property="og:title" content="Offline text-to-speech for Android | Phonon TTS Community"><meta property="og:description" content="Listen to German and English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/"><meta property="og:type" content="website">
+<link rel="icon" href="readme/app-icon.svg"><link rel="stylesheet" href="phonon.css?v=3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Listen to German and English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/en-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head><body>
 <header><div class="wrap">
 <a class="brand" href="./"><img src="readme/app-icon.svg" alt="" width="36" height="36">Phonon <span>TTS Community</span></a>
@@ -19,11 +19,24 @@
 <div class="deck">
 <div class="controls"><button id="play" hidden data-play="Play" data-pause="Pause"></button>
 <div id="seek" hidden><div class="wave"></div><input id="range" type="range" min="0" max="1000" step="10" value="0" aria-label="Playback position"></div><span id="clock"></span></div>
-<div class="voices"><h2>English voices</h2><div class="track"><button hidden class="voice">Everly <small>US</small></button><audio controls preload="metadata" aria-label="Everly (US)" src="media/1.mp3"></audio></div>
-<div class="track"><button hidden class="voice">Hugh <small>UK</small></button><audio controls preload="metadata" aria-label="Hugh (UK)" src="media/2.mp3"></audio></div>
-<div class="track"><button hidden class="voice">Juniper <small>US</small></button><audio controls preload="metadata" aria-label="Juniper (US)" src="media/3.mp3"></audio></div></div>
+<div class="chooser"><select hidden id="language" aria-label="Sample language and model"><option value="en">English · 31M</option><option value="de">German · 40M</option></select>
+<div class="voices" data-lang="en"><h2>English · 31M</h2>
+<div class="track" data-id="1"><button hidden class="voice">Everly <small>US</small></button><audio controls preload="none" aria-label="Everly (US)" src="media/1.mp3"></audio></div>
+<div class="track" data-id="2"><button hidden class="voice">Hugh <small>UK</small></button><audio controls preload="none" aria-label="Hugh (UK)" src="media/2.mp3"></audio></div>
+<div class="track" data-id="3"><button hidden class="voice">Juniper <small>US</small></button><audio controls preload="none" aria-label="Juniper (US)" src="media/3.mp3"></audio></div>
+<div class="track" data-id="4"><button hidden class="voice">Preston <small>US</small></button><audio controls preload="none" aria-label="Preston (US)" src="media/4.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="de"><h2>German · 40M</h2>
+<div class="track" data-id="5"><button hidden class="voice">Annika <small>DE</small></button><audio controls preload="none" aria-label="Annika (DE)" src="media/5.mp3"></audio></div>
+<div class="track" data-id="6"><button hidden class="voice">Henrik <small>DE</small></button><audio controls preload="none" aria-label="Henrik (DE)" src="media/6.mp3"></audio></div>
+<div class="track" data-id="7"><button hidden class="voice">Josefine <small>DE</small></button><audio controls preload="none" aria-label="Josefine (DE)" src="media/7.mp3"></audio></div>
+<div class="track" data-id="8"><button hidden class="voice">Mika <small>DE</small></button><audio controls preload="none" aria-label="Mika (DE)" src="media/8.mp3"></audio></div>
+</div>
+</div>
+<p class="more">Four sample voices per language. Preview the rest in the app after downloading the matching model and voice pack.</p>
 </div></section>
-<details class="transcript"><summary>Read the sample text</summary><blockquote lang="en">“I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.”</blockquote></details>
+<details class="transcript"><summary>Sample text and sources</summary><blockquote lang="en">I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.</blockquote><blockquote lang="de">Im Zug war ich so ins Lesen vertieft, dass ich meine Haltestelle verpasst habe. Als ich aufsah, lag direkt vor meinem Fenster das Meer.</blockquote>
+<p>Gradium Phonon: <a href="https://huggingface.co/gradium/phonon-40m-de">Deutsch 40M</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>) · <a href="https://huggingface.co/gradium/phonon-31m-en">English 31M</a> + <a href="https://huggingface.co/gradium/phonon-voices">voices</a> (Apache 2.0)</p></details>
 <section id="setup" class="setup"><div><h2>Set up Phonon</h2><ol><li><span>Open the latest GitHub release. Under <b>Assets</b>, download and install the <b>.apk</b> file, not the checksum.</span></li><li><span>In Phonon, choose <b>Add model → Download a model</b>. Try English 31M first. The model and voices take about 76 MB to download.</span></li><li><span>Pick a voice, type a sentence and tap <b>Speak preview</b>. Adjust speed and pitch to suit you.</span></li><li><span>In Android’s <b>Text-to-speech output</b> settings, choose Phonon TTS Community. In your reader, select the system voice and start reading.</span></li></ol><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#models">Compare all 17 models</a></div>
 <figure><a href="media/en-1.webp"><img src="media/en-1.webp" width="720" height="1600" loading="lazy" alt="Voice selection and preview"></a>
 <a href="media/en-2.webp"><img src="media/en-2.webp" width="720" height="1600" loading="lazy" alt="Model defaults and language detection"></a><figcaption>Voice preview and model settings. Select a screenshot to enlarge it.</figcaption></figure></section>
@@ -34,5 +47,5 @@
 <details><summary>Will it run on my device?</summary><p>Android 7 or later is required. ARM64 devices need ARMv8.2 dot product and FP16 support. The app also supports x86_64.</p></details>
 </section></main>
 <footer class="wrap"><p>An independent community app based on Gradium Phonon.</p><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#credits-and-licenses">Credits and licenses</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android">GitHub</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/issues">Report an issue</a></footer>
-<script src="player.js" defer></script>
+<script src="player.js?v=3" defer></script>
 </body></html>

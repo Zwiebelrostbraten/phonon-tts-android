@@ -3,6 +3,17 @@
   const [playBtn, seek, range, clock] = ["play", "seek", "range", "clock"].map((id) => document.getElementById(id));
   const items = tracks.map((el) => ({ audio: el.querySelector("audio"), btn: el.querySelector("button.voice") })).filter((x) => x.audio && x.btn);
   if (!items.length || !playBtn || !seek || !range || !clock) return;
+  const language = document.getElementById('language');
+  const groups = [...document.querySelectorAll('.voices')];
+  const quotes = [...document.querySelectorAll('.transcript blockquote')];
+  const switchGroup = () => {
+    items[current].audio.pause();
+    items[current].audio.currentTime = 0;
+    setPlaying(false);
+    groups.forEach(group => { group.hidden = group.dataset.lang !== language.value; });
+    quotes.forEach(quote => { quote.hidden = quote.lang !== language.value; });
+    select(tracks.findIndex(track => !track.closest('.voices').hidden));
+  };
   let current = 0, rafId = 0, failed = false;
 
   const fmt = (sec) => {
@@ -31,7 +42,8 @@
 
   const select = (index) => {
     current = index;
-    document.body.dataset.voice = String(index + 1);
+    document.body.dataset.voice = tracks[index].dataset.id;
+    items[index].audio.preload = "metadata";
     items.forEach(({ btn }, i) => btn.setAttribute("aria-pressed", String(i === index)));
     render();
   };
@@ -39,6 +51,8 @@
   const fallback = () => {
     if (failed) return;
     failed = true;
+    language.hidden = true;
+    [...groups, ...quotes].forEach(el => { el.hidden = false; });
     cancelAnimationFrame(rafId);
     playBtn.hidden = seek.hidden = true;
     delete playBtn.dataset.playing;
@@ -85,6 +99,8 @@
   if (!failed) {
     playBtn.hidden = seek.hidden = false;
     setPlaying(false);
-    select(0);
+    language.hidden = false;
+    language.addEventListener('change', switchGroup);
+    switchGroup();
   }
 })();

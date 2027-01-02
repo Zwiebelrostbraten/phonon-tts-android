@@ -17,7 +17,7 @@
 
 Listen to ebooks, articles and navigation directions in apps that use Android’s system text-to-speech (TTS) engine. Once you download a model, Phonon reads aloud on your device. Your text and audio stay on your phone. This independent app uses [Gradium Phonon](https://github.com/gradium-ai/xn-ptts).
 
-[Listen to three English voices](https://zwiebelrostbraten.github.io/phonon-tts-android/#listen) · [Deutsche Anleitung](https://zwiebelrostbraten.github.io/phonon-tts-android/de/)
+[Compare German and English voices](https://zwiebelrostbraten.github.io/phonon-tts-android/#listen) · [Deutsche Anleitung](https://zwiebelrostbraten.github.io/phonon-tts-android/de/)
 
 ## Features
 

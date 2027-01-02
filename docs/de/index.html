@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="de"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Offline-Sprachausgabe für Android | Phonon TTS Community</title><meta name="description" content="Hör dir englische Stimmen an und richte Phonon als Android-Sprachausgabe ein. Lass dir E-Books offline vorlesen. 165 Stimmen in 15 Sprachen.">
+<title>Offline-Sprachausgabe für Android | Phonon TTS Community</title><meta name="description" content="Hör dir deutsche und englische Stimmen an und richte Phonon als Android-Sprachausgabe ein. Lass dir E-Books offline vorlesen. 165 Stimmen in 15 Sprachen.">
 <link rel="canonical" href="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><link rel="alternate" hreflang="de" href="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><link rel="alternate" hreflang="en" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="x-default" href="https://zwiebelrostbraten.github.io/phonon-tts-android/">
-<meta property="og:title" content="Offline-Sprachausgabe für Android | Phonon TTS Community"><meta property="og:description" content="Hör dir englische Stimmen an und richte Phonon als Android-Sprachausgabe ein. Lass dir E-Books offline vorlesen. 165 Stimmen in 15 Sprachen."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><meta property="og:type" content="website">
-<link rel="icon" href="../readme/app-icon.svg"><link rel="stylesheet" href="../phonon.css?v=2">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Hör dir englische Stimmen an und richte Phonon als Android-Sprachausgabe ein. Lass dir E-Books offline vorlesen. 165 Stimmen in 15 Sprachen.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/de/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/de-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+<meta property="og:title" content="Offline-Sprachausgabe für Android | Phonon TTS Community"><meta property="og:description" content="Hör dir deutsche und englische Stimmen an und richte Phonon als Android-Sprachausgabe ein. Lass dir E-Books offline vorlesen. 165 Stimmen in 15 Sprachen."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><meta property="og:type" content="website">
+<link rel="icon" href="../readme/app-icon.svg"><link rel="stylesheet" href="../phonon.css?v=3">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Hör dir deutsche und englische Stimmen an und richte Phonon als Android-Sprachausgabe ein. Lass dir E-Books offline vorlesen. 165 Stimmen in 15 Sprachen.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/de/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/de-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
 </head><body>
 <header><div class="wrap">
 <a class="brand" href="./"><img src="../readme/app-icon.svg" alt="" width="36" height="36">Phonon <span>TTS Community</span></a>
@@ -19,11 +19,24 @@
 <div class="deck">
 <div class="controls"><button id="play" hidden data-play="Abspielen" data-pause="Pause"></button>
 <div id="seek" hidden><div class="wave"></div><input id="range" type="range" min="0" max="1000" step="10" value="0" aria-label="Wiedergabeposition"></div><span id="clock"></span></div>
-<div class="voices"><h2>Englische Stimmen</h2><div class="track"><button hidden class="voice">Everly <small>US</small></button><audio controls preload="metadata" aria-label="Everly (US)" src="../media/1.mp3"></audio></div>
-<div class="track"><button hidden class="voice">Hugh <small>UK</small></button><audio controls preload="metadata" aria-label="Hugh (UK)" src="../media/2.mp3"></audio></div>
-<div class="track"><button hidden class="voice">Juniper <small>US</small></button><audio controls preload="metadata" aria-label="Juniper (US)" src="../media/3.mp3"></audio></div></div>
+<div class="chooser"><select hidden id="language" aria-label="Sprache und Modell der Hörproben"><option value="de">Deutsch · 40M</option><option value="en">Englisch · 31M</option></select>
+<div class="voices" data-lang="de"><h2>Deutsch · 40M</h2>
+<div class="track" data-id="5"><button hidden class="voice">Annika <small>DE</small></button><audio controls preload="none" aria-label="Annika (DE)" src="../media/5.mp3"></audio></div>
+<div class="track" data-id="6"><button hidden class="voice">Henrik <small>DE</small></button><audio controls preload="none" aria-label="Henrik (DE)" src="../media/6.mp3"></audio></div>
+<div class="track" data-id="7"><button hidden class="voice">Josefine <small>DE</small></button><audio controls preload="none" aria-label="Josefine (DE)" src="../media/7.mp3"></audio></div>
+<div class="track" data-id="8"><button hidden class="voice">Mika <small>DE</small></button><audio controls preload="none" aria-label="Mika (DE)" src="../media/8.mp3"></audio></div>
+</div>
+<div class="voices" data-lang="en"><h2>Englisch · 31M</h2>
+<div class="track" data-id="1"><button hidden class="voice">Everly <small>US</small></button><audio controls preload="none" aria-label="Everly (US)" src="../media/1.mp3"></audio></div>
+<div class="track" data-id="2"><button hidden class="voice">Hugh <small>UK</small></button><audio controls preload="none" aria-label="Hugh (UK)" src="../media/2.mp3"></audio></div>
+<div class="track" data-id="3"><button hidden class="voice">Juniper <small>US</small></button><audio controls preload="none" aria-label="Juniper (US)" src="../media/3.mp3"></audio></div>
+<div class="track" data-id="4"><button hidden class="voice">Preston <small>US</small></button><audio controls preload="none" aria-label="Preston (US)" src="../media/4.mp3"></audio></div>
+</div>
+</div>
+<p class="more">Vier Hörproben pro Sprache. Die übrigen Stimmen kannst du in der App anhören, sobald du das passende Modell und Stimmenpaket geladen hast.</p>
 </div></section>
-<details class="transcript"><summary>Beispieltext anzeigen</summary><blockquote lang="en">“I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.”</blockquote></details>
+<details class="transcript"><summary>Beispieltext und Quellen</summary><blockquote lang="de">Im Zug war ich so ins Lesen vertieft, dass ich meine Haltestelle verpasst habe. Als ich aufsah, lag direkt vor meinem Fenster das Meer.</blockquote><blockquote lang="en">I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.</blockquote>
+<p>Gradium Phonon: <a href="https://huggingface.co/gradium/phonon-40m-de">Deutsch 40M</a> (<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>) · <a href="https://huggingface.co/gradium/phonon-31m-en">English 31M</a> + <a href="https://huggingface.co/gradium/phonon-voices">Stimmen</a> (Apache 2.0)</p></details>
 <section id="setup" class="setup"><div><h2>Phonon einrichten</h2><ol><li><span>Öffne die aktuelle GitHub-Version. Lade unter <b>Assets</b> die Datei mit der Endung <b>.apk</b> herunter und installiere sie.</span></li><li><span>Wähle in Phonon <b>Modell hinzufügen → Modell herunterladen</b>. Zum Ausprobieren eignet sich Englisch 31M mit rund 76 MB inklusive Stimmen. Für Deutsch brauchst du eine Freigabe auf Hugging Face.</span></li><li><span>Wähle eine Stimme, gib einen Satz ein und tippe auf <b>Vorschau sprechen</b>. Tempo und Tonhöhe kannst du getrennt einstellen.</span></li><li><span>Wähle in den Android-Einstellungen unter <b>Text-in-Sprache-Ausgabe</b> Phonon TTS Community aus. Stelle deine Lese-App auf die Systemstimme und starte das Vorlesen.</span></li></ol><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#models">Alle 17 Modelle vergleichen (Englisch)</a></div>
 <figure><a href="../media/de-1.webp"><img src="../media/de-1.webp" width="720" height="1600" loading="lazy" alt="Stimmenauswahl und Hörvorschau"></a>
 <a href="../media/de-2.webp"><img src="../media/de-2.webp" width="720" height="1600" loading="lazy" alt="Modellstandards und Spracherkennung"></a><figcaption>Stimmenvorschau und Modellstandards. Tippe auf ein Bild zum Vergrößern.</figcaption></figure></section>
@@ -34,5 +47,5 @@
 <details><summary>Welche Geräte werden unterstützt?</summary><p>Du brauchst Android 7 oder neuer. ARM64-Geräte benötigen ARMv8.2 mit Dot Product und FP16. Auch x86_64 wird unterstützt.</p></details>
 </section></main>
 <footer class="wrap"><p>Eine unabhängige Community-App auf Basis von Gradium Phonon.</p><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#credits-and-licenses">Quellen und Lizenzen</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android">GitHub</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/issues">Problem melden</a></footer>
-<script src="../player.js" defer></script>
+<script src="../player.js?v=3" defer></script>
 </body></html>
