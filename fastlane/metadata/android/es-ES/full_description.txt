@@ -1,0 +1,9 @@
+Escucha libros e indicaciones de navegación en las aplicaciones que usan la síntesis de voz de Android. Tras la configuración, la detección del idioma y la lectura funcionan sin conexión.
+
+Elige entre 165 voces en 15 idiomas. Prueba tu propio texto, ajusta la velocidad y el tono y crea reglas de pronunciación por idioma. Importa un modelo local o descarga uno con sus voces.
+
+El modelo inglés 31M y las voces públicas no requieren cuenta (Apache 2.0). Los 16 modelos opcionales 40M requieren aprobación en Hugging Face y un token de lectura. Solo se permite el uso no comercial con atribución (CC BY-NC 4.0).
+
+La versión de F-Droid no busca actualizaciones en GitHub.
+
+Android 7+ · ARM64 (dotprod + FP16) / x86_64

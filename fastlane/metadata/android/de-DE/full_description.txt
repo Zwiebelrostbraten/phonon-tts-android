@@ -1,0 +1,9 @@
+Lass dir E-Books und Wegbeschreibungen vorlesen. Phonon funktioniert mit Apps, die die Android-Sprachausgabe nutzen. Nach der Einrichtung bleiben Spracherkennung und Sprachausgabe auf deinem Gerät.
+
+Wähle aus 165 Stimmen in 15 Sprachen. Höre dir einen eigenen Text an, passe Tempo und Tonhöhe an und lege für jede Sprache fest, wie Namen oder Abkürzungen klingen sollen. Du kannst Modelle importieren oder mit den passenden Stimmen herunterladen.
+
+Das englische 31M-Modell und die öffentlichen Stimmen sind ohne Konto verfügbar (Apache 2.0). Die 16 optionalen 40M-Modelle, darunter Deutsch, erfordern eine Freigabe auf Hugging Face und einen Lesetoken. Sie dürfen nur nichtkommerziell und mit Namensnennung genutzt werden (CC BY-NC 4.0).
+
+Die F-Droid-Version prüft nicht auf GitHub-Updates.
+
+Android 7+ · ARM64 (dotprod + FP16) / x86_64

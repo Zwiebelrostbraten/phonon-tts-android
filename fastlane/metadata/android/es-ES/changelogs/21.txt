@@ -1,0 +1,1 @@
+La versión de F-Droid no busca actualizaciones en GitHub.

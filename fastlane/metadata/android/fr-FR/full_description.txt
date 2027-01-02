@@ -1,0 +1,9 @@
+Écoutez vos livres et les indications de navigation dans les applications qui utilisent la synthèse vocale Android. Après la configuration, la détection de la langue et la lecture fonctionnent hors ligne.
+
+Choisissez parmi 165 voix en 15 langues. Essayez votre propre texte, réglez le débit et la hauteur et définissez des règles de prononciation par langue. Importez un modèle local ou téléchargez un modèle avec ses voix.
+
+Le modèle anglais 31M et les voix publiques sont disponibles sans compte (Apache 2.0). Les 16 modèles 40M facultatifs nécessitent une autorisation sur Hugging Face et un jeton de lecture. Usage non commercial avec attribution uniquement (CC BY-NC 4.0).
+
+La version F-Droid ne recherche pas de mises à jour sur GitHub.
+
+Android 7+ · ARM64 (dotprod + FP16) / x86_64

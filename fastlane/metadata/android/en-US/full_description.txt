@@ -4,6 +4,6 @@ Choose from 165 voices in 15 languages. Download a model and its matching voices
 
 English 31M and the public voices use Apache-2.0 and need no account. The 40M models require Hugging Face approval and a read token. Their CC BY-NC 4.0 license permits noncommercial use with attribution. The APK includes no speech models or voice embeddings.
 
-Opening settings checks GitHub for updates unless the app recognizes an F-Droid installer. No speech text or audio is sent to GitHub.
+The F-Droid build does not contact GitHub for updates.
 
 Requires Android 7 or later and ARM64 with dot product and FP16 support, or x86_64. This is an independent community app based on Gradium Phonon.
