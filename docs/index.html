@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Offline text-to-speech for Android | Phonon TTS Community</title><meta name="description" content="Listen to English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.">
+<link rel="canonical" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="de" href="https://zwiebelrostbraten.github.io/phonon-tts-android/de/"><link rel="alternate" hreflang="en" href="https://zwiebelrostbraten.github.io/phonon-tts-android/"><link rel="alternate" hreflang="x-default" href="https://zwiebelrostbraten.github.io/phonon-tts-android/">
+<meta property="og:title" content="Offline text-to-speech for Android | Phonon TTS Community"><meta property="og:description" content="Listen to English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages."><meta property="og:image" content="https://zwiebelrostbraten.github.io/phonon-tts-android/media/cover.png"><meta property="og:url" content="https://zwiebelrostbraten.github.io/phonon-tts-android/"><meta property="og:type" content="website">
+<link rel="icon" href="readme/app-icon.svg"><link rel="stylesheet" href="phonon.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "MobileApplication", "name": "Phonon TTS Community", "operatingSystem": "Android 7+", "applicationCategory": "UtilitiesApplication", "description": "Listen to English voice samples and set up Phonon as your Android text-to-speech engine. Read ebooks offline with 165 voices across 15 languages.", "url": "https://zwiebelrostbraten.github.io/phonon-tts-android/", "downloadUrl": "https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest", "image": "https://zwiebelrostbraten.github.io/phonon-tts-android/media/en-1.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
+</head><body>
+<header class="wrap"><a class="brand" href="./"><img src="readme/app-icon.svg" alt="" width="42" height="42"><span>Phonon TTS Community</span></a><nav><a href="de/" lang="de">Deutsch</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android">GitHub</a></nav></header>
+<main class="wrap">
+<section class="hero"><div class="copy">
+<p class="kicker">Android text-to-speech · Open Source</p>
+<h1>Listen to your books. <em>Even offline.</em></h1>
+<p class="lead">Phonon reads ebooks, articles and directions aloud in apps that use Android’s system voice. Choose from 165 voices across 15 languages. Your text stays on your device.</p>
+<div class="actions"><a class="cta" href="https://github.com/Zwiebelrostbraten/phonon-tts-android/releases/latest">Get the APK on GitHub</a><a href="#setup">Setup guide</a></div>
+<small>Android 7+ · English 31M needs no account. Other models require approval.</small></div>
+<aside id="listen" aria-labelledby="samples"><h2 id="samples">Compare three voices</h2>
+<blockquote lang="en">“I was so busy reading on the train that I missed my stop. By the time I looked up, the sea was right outside my window.”</blockquote>
+<div class="track"><label id="v1">Everly · US</label><audio aria-labelledby="v1" controls preload="none" src="media/1.mp3"></audio></div>
+<div class="track"><label id="v2">Hugh · UK</label><audio aria-labelledby="v2" controls preload="none" src="media/2.mp3"></audio></div>
+<div class="track"><label id="v3">Juniper · US</label><audio aria-labelledby="v3" controls preload="none" src="media/3.mp3"></audio></div>
+<small>Synthesized with Phonon 31M · English</small></aside></section>
+<section id="setup" class="setup"><div><h2>From download to first sentence</h2><ol><li>Open the latest GitHub release. Under <b>Assets</b>, download and install the <b>.apk</b> file, not the checksum.</li><li>In Phonon, choose <b>Add model → Download a model</b>. Try English 31M first. The model and voices take about 76 MB to download.</li><li>Pick a voice, type a sentence and tap <b>Speak preview</b>. Adjust speed and pitch to suit you.</li><li>In Android’s <b>Text-to-speech output</b> settings, choose Phonon TTS Community. In your reader, select the system voice and start reading.</li></ol><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#models">Compare all 17 models</a></div>
+<figure><a href="media/en-1.webp"><img src="media/en-1.webp" width="720" height="1600" loading="lazy" alt="Voice selection and preview"></a>
+<a href="media/en-2.webp"><img src="media/en-2.webp" width="720" height="1600" loading="lazy" alt="Model defaults and language detection"></a><figcaption>Voice preview and model settings. Select a screenshot to enlarge it.</figcaption></figure></section>
+<section class="faq"><h2>Common questions</h2><details><summary>Which model should I choose?</summary><p>English 31M and the public voice packs are available without an account (Apache 2.0). The 16 optional 40M models require Hugging Face approval and a read token. They are for noncommercial use with attribution (CC BY-NC 4.0). Pick a single-language model for one language, or the multilingual model for English, French, German, Spanish and Portuguese.</p></details>
+<details><summary>What stays offline?</summary><p>Phonon generates speech on your device. It does not send your text or audio to a server. Model and voice downloads use Hugging Face. Opening settings in the GitHub version can trigger a GitHub update check.</p></details>
+<details><summary>Why does my reader stick to one language?</summary><p>Phonon detects the language when no specific voice or language is supplied. Android or a reader such as Librera may set one. Check the reader’s voice setting and make sure you have a matching model installed.</p></details>
+<details><summary>Can I change how a name sounds?</summary><p>Open Pronunciation, choose a language and preview a replacement rule before saving it. The rule only applies to that language.</p></details>
+<details><summary>Will it run on my device?</summary><p>Android 7 or later is required. ARM64 devices need ARMv8.2 dot product and FP16 support. The app also supports x86_64.</p></details>
+</section></main>
+<footer class="wrap"><p>An independent community app based on Gradium Phonon.</p><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/blob/main/docs/user-guide.md#credits-and-licenses">Credits and licenses</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android">GitHub</a><a href="https://github.com/Zwiebelrostbraten/phonon-tts-android/issues">Report an issue</a></footer>
+<script>document.addEventListener('play',e=>{for(const a of document.querySelectorAll('audio'))if(a!==e.target)a.pause()},true)</script>
+</body></html>
